@@ -5,17 +5,20 @@ public class MenuItem {
 	private String name;
 	private double price;
 	private String category;
+	private String description;
 	private boolean available;
 	private String imagePath;
 
 	public MenuItem() {
 	}
 
-	public MenuItem(int id, String name, double price, String category, boolean available, String imagePath) {
+	public MenuItem(int id, String name, double price, String category, String description,
+			boolean available, String imagePath) {
 		this.id = id;
 		this.name = name;
 		this.price = price;
 		this.category = category;
+		this.description = description;
 		this.available = available;
 		this.imagePath = imagePath;
 	}
@@ -34,6 +37,10 @@ public class MenuItem {
 
 	public String getCategory() {
 		return category;
+	}
+
+	public String getDescription() {
+		return description;
 	}
 
 	public boolean isAvailable() {
@@ -58,6 +65,10 @@ public class MenuItem {
 
 	public void setCategory(String category) {
 		this.category = category;
+	}
+
+	public void setDescription(String description) {
+		this.description = description;
 	}
 
 	public void setAvailable(boolean available) {

@@ -4,6 +4,7 @@ import application.model.MenuItem;
 import application.model.Order;
 import application.model.OrderItem;
 import application.model.OrderStatus;
+import application.model.PaymentDetails;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -16,7 +17,7 @@ public class OrderDAO {
     // -------------------------------------------------
     public static List<MenuItem> getAllMenuItems() {
         List<MenuItem> list = new ArrayList<>();
-        String sql = "SELECT id, name, price, category, is_available, image_path " +
+        String sql = "SELECT id, name, price, category, description, is_available, image_path " +
                      "FROM menu_items WHERE is_available = TRUE ORDER BY category, name";
 
         try (Connection c = DBConnection.getConnection();
@@ -29,6 +30,7 @@ public class OrderDAO {
                     rs.getString("name"),
                     rs.getDouble("price"),
                     rs.getString("category"),
+                    rs.getString("description"),
                     rs.getBoolean("is_available"),
                     rs.getString("image_path")
                 ));
@@ -124,7 +126,7 @@ public class OrderDAO {
         List<OrderItem> list = new ArrayList<>();
         String sql =
             "SELECT oi.id, oi.order_id, oi.quantity, " +
-            "       mi.id AS mid, mi.name, mi.price, mi.category, " +
+            "       mi.id AS mid, mi.name, mi.price, mi.category, mi.description, " +
             "       mi.is_available, mi.image_path " +
             "FROM order_items oi " +
             "JOIN menu_items mi ON mi.id = oi.menu_item_id " +
@@ -142,6 +144,7 @@ public class OrderDAO {
                         rs.getString("name"),
                         rs.getDouble("price"),
                         rs.getString("category"),
+                        rs.getString("description"),
                         rs.getBoolean("is_available"),
                         rs.getString("image_path")
                     );
@@ -170,6 +173,32 @@ public class OrderDAO {
 
             ps.setString(1, newStatus.name());
             ps.setInt(2, orderId);
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // -------------------------------------------------
+    // WRITE: save payment details and mark the order paid
+    // -------------------------------------------------
+    public static boolean markOrderPaid(int orderId, PaymentDetails payment) {
+        String sql =
+            "UPDATE orders SET is_paid = TRUE, payment_method = ?, discount_percent = ?, " +
+            "tip_percent = ?, split_bill = ?, cash_tendered = ? WHERE id = ?";
+
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setString(1, payment.paymentMethod());
+            ps.setDouble(2, payment.discountPercent());
+            ps.setDouble(3, payment.tipPercent());
+            ps.setInt(4, payment.splitBill());
+            ps.setDouble(5, payment.cashTendered());
+            ps.setInt(6, orderId);
+
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {

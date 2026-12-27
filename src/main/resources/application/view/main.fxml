@@ -11,154 +11,162 @@
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
 
-<BorderPane styleClass="app" stylesheets="@../style/application.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="application.controller.MainController">
+<BorderPane fx:id="root" styleClass="app" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="application.controller.MainController">
 
     <center>
-        <HBox spacing="20">
-
+        <HBox spacing="16">
             <padding>
-                <Insets bottom="16" left="16" right="16" top="16" />
+                <Insets bottom="16" left="16" right="16" top="16"/>
             </padding>
 
-            <!-- LEFT SIDEBAR -->
-            <VBox fx:id="sidebar" alignment="TOP_CENTER" prefWidth="90" spacing="20" styleClass="sidebar">
-
+            <!-- ================= SIDEBAR ================= -->
+            <VBox alignment="TOP_CENTER" prefWidth="76" spacing="8" styleClass="sidebar">
                 <padding>
-                    <Insets bottom="20" left="10" right="10" top="20" />
+                    <Insets bottom="16" left="8" right="8" top="16"/>
                 </padding>
 
-                <Label styleClass="logo" text="🍽" />
+                <StackPane styleClass="logo">
+                    <FontIcon iconLiteral="fth-coffee" iconSize="24"/>
+                </StackPane>
 
-                <Button styleClass="nav-button" text="☰" />
-                <Button styleClass="nav-button active" text="🍴" />
-                <Button styleClass="nav-button" text="🌱" />
-                <Button styleClass="nav-button" text="🍕" />
-                <Button styleClass="nav-button" text="🍸" />
-                <Button styleClass="nav-button" text="🥚" />
-                <Button styleClass="nav-button" text="🍦" />
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-book-open" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-menu" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-tag" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-layers" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-droplet" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-pie-chart" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-package" iconSize="20"/>
+                    </graphic>
+                </Button>
 
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <!-- Dark mode toggle (bottom of sidebar) -->
+                <Button fx:id="themeToggleButton" onAction="#toggleTheme"
+                        styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon fx:id="themeToggleIcon" iconLiteral="fth-moon" iconSize="20"/>
+                    </graphic>
+                </Button>
             </VBox>
 
-            <!-- CENTER MENU -->
-            <VBox spacing="20" styleClass="menu-panel" HBox.hgrow="ALWAYS">
-
+            <!-- ================= MENU PANEL ================= -->
+            <VBox spacing="14" styleClass="menu-panel" HBox.hgrow="ALWAYS">
                 <padding>
-                    <Insets bottom="22" left="22" right="22" top="22" />
+                    <Insets bottom="22" left="24" right="24" top="22"/>
                 </padding>
 
-                <!-- HEADER -->
-                <HBox alignment="CENTER_LEFT" spacing="15">
+                <HBox alignment="CENTER_LEFT" spacing="16">
+                    <VBox spacing="2">
+                        <Label styleClass="page-title" text="Main Course Menu"/>
+                        <Label fx:id="availableCountLabel" styleClass="subtitle" text="0 items available"/>
+                    </VBox>
 
-                    <Label styleClass="page-title" text="Main Course Menu" />
+                    <Region HBox.hgrow="ALWAYS"/>
 
-                    <Region HBox.hgrow="ALWAYS" />
-
-                    <TextField fx:id="searchField" prefWidth="280" promptText="Search menu items..." styleClass="search-field" />
-
+                    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="search-box">
+                        <FontIcon iconLiteral="fth-search" iconSize="16" styleClass="search-icon"/>
+                        <TextField fx:id="searchField" promptText="Search menu items..."
+                                   styleClass="search-field" HBox.hgrow="ALWAYS"/>
+                    </HBox>
                 </HBox>
 
-                <!-- CATEGORIES -->
-                <HBox fx:id="categoriesBox" spacing="10" />
+                <HBox fx:id="categoriesBox" spacing="8" styleClass="categories-box"/>
 
-                <!-- PRODUCTS -->
                 <ScrollPane fitToWidth="true" styleClass="product-scroll" VBox.vgrow="ALWAYS">
-
                     <content>
-                        <FlowPane fx:id="productGrid" hgap="14" prefWrapLength="850" vgap="14" />
+                        <FlowPane fx:id="productGrid" hgap="14" vgap="14"/>
                     </content>
-
                 </ScrollPane>
-
             </VBox>
 
-            <!-- RIGHT ORDER PANEL -->
-            <VBox prefWidth="390" spacing="16" styleClass="order-panel">
-
+            <!-- ================= ORDER PANEL ================= -->
+            <VBox prefWidth="360" spacing="12" styleClass="order-panel">
                 <padding>
-                    <Insets bottom="22" left="22" right="22" top="22" />
+                    <Insets bottom="22" left="22" right="22" top="22"/>
                 </padding>
 
-                <Label styleClass="page-title" text="Order Details" />
+                <HBox alignment="CENTER_LEFT">
+                    <Label styleClass="page-title" text="Order Details"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="orderNumberLabel" styleClass="order-number" text="#New"/>
+                </HBox>
 
-                <!-- TABLE -->
-                <ComboBox fx:id="tableCombo" maxWidth="1.7976931348623157E308" promptText="Select table" styleClass="order-input" />
+                <ComboBox fx:id="tableCombo" maxWidth="Infinity" promptText="Select table"
+                          styleClass="order-input"/>
 
-                <!-- CUSTOMER -->
-                <TextField fx:id="customerField" promptText="Customer name" styleClass="order-input" />
+                <TextField fx:id="customerField" promptText="Customer name" styleClass="order-input"/>
 
-                <!-- ORDER TYPES -->
-                <HBox fx:id="orderTypes" spacing="8" />
+                <HBox fx:id="orderTypes" spacing="6" styleClass="order-types"/>
 
-                <Separator />
-
-                <!-- CART -->
                 <ScrollPane fitToWidth="true" styleClass="cart-scroll" VBox.vgrow="ALWAYS">
-
                     <content>
-                        <VBox fx:id="cartItems" spacing="10" />
+                        <VBox fx:id="cartItems" spacing="8"/>
                     </content>
-
                 </ScrollPane>
 
-                <!-- SUMMARY -->
-                <VBox spacing="13" styleClass="summary-box">
-
-                    <!-- ITEM COUNT -->
+                <VBox spacing="9" styleClass="summary-box">
                     <HBox alignment="CENTER_LEFT">
-
-                        <Label styleClass="summary-label" text="Item(s)" />
-
-                        <Region HBox.hgrow="ALWAYS" />
-
-                        <Label fx:id="itemCountLabel" styleClass="summary-value" text="0" />
-
+                        <Label styleClass="summary-label" text="Item(s)"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="itemCountLabel" styleClass="summary-value" text="0"/>
                     </HBox>
-
-                    <!-- SUBTOTAL -->
                     <HBox alignment="CENTER_LEFT">
-
-                        <Label styleClass="summary-label" text="Subtotal" />
-
-                        <Region HBox.hgrow="ALWAYS" />
-
-                        <Label fx:id="subtotalLabel" styleClass="summary-value" text="\$0.00" />
-
+                        <Label styleClass="summary-label" text="Subtotal"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="subtotalLabel" styleClass="summary-value" text="\$0.00"/>
                     </HBox>
-
-                    <!-- TAX -->
                     <HBox alignment="CENTER_LEFT">
-
-                        <Label styleClass="summary-label" text="Tax (10%)" />
-
-                        <Region HBox.hgrow="ALWAYS" />
-
-                        <Label fx:id="taxLabel" styleClass="summary-value" text="\$0.00" />
-
+                        <Label styleClass="summary-label" text="Tax (10%)"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="taxLabel" styleClass="summary-value" text="\$0.00"/>
                     </HBox>
-
-                    <Separator />
-
-                    <!-- TOTAL -->
+                    <Separator styleClass="summary-separator"/>
                     <HBox alignment="CENTER_LEFT">
-
-                        <Label styleClass="summary-label" text="Total" />
-
-                        <Region HBox.hgrow="ALWAYS" />
-
-                        <Label fx:id="totalLabel" styleClass="summary-value" text="\$0.00" />
-
+                        <Label styleClass="total-label" text="Total"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="totalLabel" styleClass="total-value" text="\$0.00"/>
                     </HBox>
-
                 </VBox>
 
-                <!-- PAYMENT -->
-                <Button maxWidth="1.7976931348623157E308" onAction="#handlePayment" styleClass="payment-button" text="🛒  Proceed to Payment" />
-
+                <Button fx:id="paymentButton" maxWidth="Infinity" onAction="#handlePayment"
+                        styleClass="payment-button" text="Proceed to Payment">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-shopping-cart" iconSize="17"/>
+                    </graphic>
+                </Button>
             </VBox>
-
         </HBox>
     </center>
-
 </BorderPane>
