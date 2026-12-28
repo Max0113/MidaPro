@@ -30,6 +30,9 @@
     -color-primary-soft: #FBE3CF;
     -color-on-primary: #FFFFFF;
     -color-success: #1A9C3E;
+    -color-success-soft: #E2F3E6;
+    -color-danger: #C0392B;
+    -color-danger-soft: #FBEAE7;
     -color-disabled-bg: #EFEFEF;
     -color-disabled-text: #B5B5B5;
 
@@ -56,6 +59,9 @@
     -color-primary-soft: #45301F;
     -color-on-primary: #1B1511;
     -color-success: #57D681;
+    -color-success-soft: #1F3A29;
+    -color-danger: #F08A7A;
+    -color-danger-soft: #3F2420;
     -color-disabled-bg: #332B25;
     -color-disabled-text: #776B61;
 }
@@ -807,4 +813,417 @@
 
 .icon-button:hover .ikonli-font-icon {
     -fx-icon-color: -color-primary;
+}
+
+/* ------------------------------------------------------------
+   6. PIN ENTRY SCREEN
+   ------------------------------------------------------------ */
+.pin-root {
+    -fx-background-color: -color-bg;
+    -fx-padding: 24;
+}
+
+.pin-card {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 28;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 28;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(90, 60, 35, 0.12), 28, 0, 0, 10);
+}
+
+.root.dark .pin-card {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.40), 28, 0, 0, 10);
+}
+
+.pin-left {
+    -fx-background-color: -color-summary-bg;
+    -fx-background-radius: 28 0 0 28;
+}
+
+.pin-logo {
+    -fx-background-color: -color-primary;
+    -fx-background-radius: 14;
+}
+
+.pin-logo .ikonli-font-icon {
+    -fx-icon-color: -color-on-primary;
+}
+
+.pin-terminal-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -color-text;
+}
+
+.pin-terminal-sub {
+    -fx-font-size: 10px;
+    -fx-text-fill: -color-muted;
+}
+
+.pin-section-label {
+    -fx-font-size: 10px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -color-muted;
+    -fx-padding: 4 0 0 0;
+}
+
+.staff-card {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-cursor: hand;
+}
+
+.staff-card:hover {
+    -fx-background-color: -color-field;
+}
+
+.staff-card.selected {
+    -fx-background-color: -color-primary-soft;
+    -fx-border-color: -color-primary;
+    -fx-border-width: 1.5;
+}
+
+.staff-avatar {
+    -fx-background-color: -color-field;
+    -fx-background-radius: 21;
+}
+
+.staff-card.selected .staff-avatar {
+    -fx-background-color: -color-primary;
+}
+
+.staff-avatar-text {
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -color-text;
+}
+
+.staff-card.selected .staff-avatar-text {
+    -fx-text-fill: -color-on-primary;
+}
+
+.staff-name {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -color-text;
+}
+
+.staff-role {
+    -fx-font-size: 10px;
+    -fx-text-fill: -color-muted;
+}
+
+.staff-card.selected .staff-role {
+    -fx-text-fill: -color-primary;
+}
+
+.pin-shift {
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -color-text;
+}
+
+.pin-demo {
+    -fx-font-size: 10px;
+    -fx-text-fill: -color-muted;
+}
+
+.pin-signing {
+    -fx-font-size: 20px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -color-text;
+}
+
+.pin-role-badge {
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 12;
+    -fx-text-fill: -color-primary;
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-padding: 5 12 5 12;
+}
+
+.pin-display {
+    -fx-background-color: -color-input;
+    -fx-background-radius: 18;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 18;
+    -fx-border-width: 1;
+}
+
+.pin-dot {
+    -fx-fill: transparent;
+    -fx-stroke: -color-border;
+    -fx-stroke-width: 1.5;
+}
+
+.pin-dot.filled {
+    -fx-fill: -color-primary;
+    -fx-stroke: -color-primary;
+}
+
+.pin-hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -color-muted;
+}
+
+.pin-error {
+    -fx-font-size: 11px;
+    -fx-font-weight: 500;
+    -fx-text-fill: -color-danger;
+}
+
+.keypad-button {
+    -fx-background-color: -color-field;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-border-color: transparent;
+    -fx-text-fill: -color-text;
+    -fx-font-size: 16px;
+    -fx-font-weight: 600;
+    -fx-cursor: hand;
+}
+
+.keypad-button:hover {
+    -fx-background-color: -color-primary-soft;
+    -fx-text-fill: -color-primary;
+}
+
+.keypad-button:pressed {
+    -fx-background-color: -color-primary;
+    -fx-text-fill: -color-on-primary;
+}
+
+.keypad-button .ikonli-font-icon {
+    -fx-icon-color: -color-text;
+    -fx-icon-size: 18;
+}
+
+.keypad-button:hover .ikonli-font-icon {
+    -fx-icon-color: -color-primary;
+}
+
+.keypad-action {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+}
+
+.button.unlock-button {
+    -fx-background-color: -color-primary;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-text-fill: -color-on-primary;
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+    -fx-padding: 14 18 14 18;
+    -fx-graphic-text-gap: 10;
+    -fx-cursor: hand;
+}
+
+.button.unlock-button .ikonli-font-icon {
+    -fx-icon-color: -color-on-primary;
+    -fx-icon-size: 17;
+}
+
+.button.unlock-button:hover {
+    -fx-background-color: -color-primary-hover;
+}
+
+.button.unlock-button:pressed {
+    -fx-background-color: -color-primary-hover;
+    -fx-opacity: 0.9;
+}
+
+/* ------------------------------------------------------------
+   7. CHEF ACTIVE ORDERS SCREEN
+   ------------------------------------------------------------ */
+.orders-panel {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 20;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 18, 0, 0, 6);
+}
+
+.filter-combo {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 4 10 4 12;
+    -fx-font-size: 11px;
+}
+
+.filter-combo .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-text;
+    -fx-font-size: 11px;
+    -fx-padding: 5 4 5 2;
+}
+
+.filter-combo .arrow {
+    -fx-background-color: -color-muted;
+}
+
+.status-chip {
+    -fx-background-color: -color-chip;
+    -fx-background-radius: 16;
+    -fx-text-fill: -color-text;
+    -fx-font-size: 11px;
+    -fx-font-weight: 500;
+    -fx-padding: 6 15 6 15;
+    -fx-cursor: hand;
+}
+
+.status-chip:hover {
+    -fx-background-color: -color-field;
+}
+
+.status-chip.selected {
+    -fx-background-color: -color-primary-soft;
+    -fx-text-fill: -color-primary;
+    -fx-font-weight: 600;
+}
+
+.empty-state {
+    -fx-font-size: 12px;
+    -fx-text-fill: -color-muted;
+    -fx-padding: 20 0 0 4;
+}
+
+.order-card {
+    -fx-background-color: -color-card;
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 12, 0, 0, 4);
+}
+
+.order-id {
+    -fx-font-size: 15px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -color-text;
+}
+
+.location-chip {
+    -fx-background-color: -color-chip;
+    -fx-background-radius: 10;
+    -fx-text-fill: -color-muted;
+    -fx-font-size: 10px;
+    -fx-font-weight: 500;
+    -fx-padding: 3 9 3 9;
+}
+
+.order-sub {
+    -fx-font-size: 11px;
+    -fx-text-fill: -color-muted;
+}
+
+.order-item-name {
+    -fx-font-size: 12px;
+    -fx-text-fill: -color-text;
+}
+
+.order-item-price {
+    -fx-font-size: 12px;
+    -fx-text-fill: -color-text;
+}
+
+.card-separator .line {
+    -fx-border-color: -color-border;
+    -fx-border-width: 1 0 0 0;
+}
+
+.order-total {
+    -fx-font-size: 15px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -color-primary;
+}
+
+.closed-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: -color-muted;
+    -fx-padding: 4 2 4 2;
+}
+
+/* Chef status badges (scoped to order cards so the checkout badge is unchanged) */
+.order-card .status-badge {
+    -fx-background-radius: 10;
+    -fx-font-size: 10px;
+    -fx-font-weight: 600;
+    -fx-padding: 4 10 4 10;
+}
+
+.order-card .status-new {
+    -fx-background-color: -color-primary-soft;
+    -fx-text-fill: -color-primary;
+}
+
+.order-card .status-preparing {
+    -fx-background-color: -color-primary-soft;
+    -fx-text-fill: -color-primary;
+}
+
+.order-card .status-ready {
+    -fx-background-color: -color-success-soft;
+    -fx-text-fill: -color-success;
+}
+
+.order-card .status-served {
+    -fx-background-color: -color-chip;
+    -fx-text-fill: -color-muted;
+}
+
+.order-card .status-paid {
+    -fx-background-color: #2B2B2B;
+    -fx-text-fill: #FFFFFF;
+}
+
+.root.dark .order-card .status-paid {
+    -fx-background-color: #F3EDE7;
+    -fx-text-fill: #1F1F1F;
+}
+
+.card-button {
+    -fx-background-radius: 10;
+    -fx-font-size: 10px;
+    -fx-font-weight: 600;
+    -fx-padding: 5 10 5 10;
+    -fx-cursor: hand;
+    -fx-border-color: transparent;
+}
+
+.primary-small {
+    -fx-background-color: -color-primary;
+    -fx-text-fill: -color-on-primary;
+}
+
+.primary-small:hover {
+    -fx-background-color: -color-primary-hover;
+}
+
+.secondary-small {
+    -fx-background-color: -color-field;
+    -fx-text-fill: -color-text;
+}
+
+.secondary-small:hover {
+    -fx-background-color: -color-chip;
+}
+
+.danger-small {
+    -fx-background-color: -color-danger-soft;
+    -fx-text-fill: -color-danger;
+}
+
+.danger-small:hover {
+    -fx-background-color: -color-danger-soft;
+    -fx-opacity: 0.85;
 }

@@ -21,7 +21,8 @@ public class MainApp extends Application {
     public void start(Stage stage) throws IOException {
         loadFonts();
 
-        FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/application/view/main.fxml"));
+        // Start on the PIN screen; PinController routes to the cashier or chef screen.
+        FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/application/view/pin.fxml"));
         Parent root = loader.load();
 
         Scene scene = new Scene(root, WINDOW_WIDTH, WINDOW_HEIGHT);
@@ -32,7 +33,7 @@ public class MainApp extends Application {
         // Remembered light/dark choice is applied before the window appears.
         ThemeManager.apply(root);
 
-        stage.setTitle("Restaurant POS");
+        stage.setTitle("Restaurant POS — Select Terminal");
         stage.setMinWidth(1100);
         stage.setMinHeight(700);
         stage.setScene(scene);

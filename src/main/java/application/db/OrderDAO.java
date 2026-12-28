@@ -7,8 +7,11 @@ import application.model.OrderStatus;
 import application.model.PaymentDetails;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class OrderDAO {
 
@@ -100,7 +103,7 @@ public class OrderDAO {
         try (Connection c = DBConnection.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
 
-            ps.setString(1, status.name());
+            ps.setString(1, status == OrderStatus.READY ? "DONE" : status.name());
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -108,7 +111,7 @@ public class OrderDAO {
                         rs.getInt("id"),
                         rs.getString("customer_name"),
                         rs.getInt("table_number"),
-                        OrderStatus.valueOf(rs.getString("status")),
+                        OrderStatus.fromDatabase(rs.getString("status"), false),
                         rs.getTimestamp("created_at").toLocalDateTime()
                     ));
                 }
@@ -117,6 +120,93 @@ public class OrderDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    // -------------------------------------------------
+    // READ: all orders with their items (Chef Active Orders screen)
+    // Two simple queries: one for orders, one for all order lines.
+    // The lines are then attached to their order in memory.
+    // -------------------------------------------------
+    public static List<Order> getAllOrdersWithItems() {
+        String orderSql =
+                "SELECT id, customer_name, table_number, status, created_at, " +
+                "       is_paid, payment_method, discount_percent, tip_percent " +
+                "FROM orders ORDER BY created_at DESC";
+
+        String itemSql =
+                "SELECT oi.id, oi.order_id, oi.quantity, " +
+                "       mi.id AS mid, mi.name, mi.price, mi.category, mi.description, " +
+                "       mi.is_available, mi.image_path " +
+                "FROM order_items oi " +
+                "JOIN menu_items mi ON mi.id = oi.menu_item_id " +
+                "ORDER BY oi.id";
+
+        List<Order> orders = new ArrayList<>();
+        Map<Integer, Order> ordersById = new HashMap<>();
+
+        try (Connection c = DBConnection.getConnection()) {
+
+            try (PreparedStatement ps = c.prepareStatement(orderSql);
+                 ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+                    Timestamp created = rs.getTimestamp("created_at");
+                    LocalDateTime createdAt = created != null
+                            ? created.toLocalDateTime()
+                            : LocalDateTime.now();
+
+                    OrderStatus status = OrderStatus.fromDatabase(
+                            rs.getString("status"),
+                            rs.getBoolean("is_paid")
+                    );
+
+                    Order order = new Order(
+                            rs.getInt("id"),
+                            rs.getString("customer_name"),
+                            rs.getInt("table_number"),
+                            status,
+                            createdAt,
+                            rs.getString("payment_method"),
+                            rs.getDouble("discount_percent"),
+                            rs.getDouble("tip_percent")
+                    );
+
+                    orders.add(order);
+                    ordersById.put(order.getId(), order);
+                }
+            }
+
+            try (PreparedStatement ps = c.prepareStatement(itemSql);
+                 ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+                    Order order = ordersById.get(rs.getInt("order_id"));
+                    if (order == null) continue;
+
+                    MenuItem menuItem = new MenuItem(
+                            rs.getInt("mid"),
+                            rs.getString("name"),
+                            rs.getDouble("price"),
+                            rs.getString("category"),
+                            rs.getString("description"),
+                            rs.getBoolean("is_available"),
+                            rs.getString("image_path")
+                    );
+
+                    order.addItem(new OrderItem(
+                            rs.getInt("id"),
+                            rs.getInt("order_id"),
+                            menuItem,
+                            rs.getInt("quantity")
+                    ));
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return orders;
     }
 
     // -------------------------------------------------

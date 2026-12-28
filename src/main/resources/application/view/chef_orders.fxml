@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane fx:id="root" styleClass="app" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="application.controller.ChefOrdersController">
+
+    <center>
+        <HBox spacing="16">
+            <padding>
+                <Insets bottom="16" left="16" right="16" top="16"/>
+            </padding>
+
+            <!-- ================= SIDEBAR (UI only) ================= -->
+            <VBox alignment="TOP_CENTER" prefWidth="76" spacing="8" styleClass="sidebar">
+                <padding>
+                    <Insets bottom="16" left="8" right="8" top="16"/>
+                </padding>
+
+                <StackPane styleClass="logo">
+                    <FontIcon iconLiteral="fth-coffee" iconSize="24"/>
+                </StackPane>
+
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-printer" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-clipboard" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-coffee" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-book-open" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-archive" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-shopping-bag" iconSize="20"/>
+                    </graphic>
+                </Button>
+                <Button styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-bar-chart" iconSize="20"/>
+                    </graphic>
+                </Button>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <!-- Dark mode toggle (same spot as the cashier app) -->
+                <Button fx:id="themeToggleButton" onAction="#toggleTheme"
+                        styleClass="nav-button" focusTraversable="false">
+                    <graphic>
+                        <FontIcon fx:id="themeToggleIcon" iconLiteral="fth-moon" iconSize="20"/>
+                    </graphic>
+                </Button>
+            </VBox>
+
+            <!-- ================= ACTIVE ORDERS PANEL ================= -->
+            <VBox spacing="14" styleClass="orders-panel" HBox.hgrow="ALWAYS">
+                <padding>
+                    <Insets bottom="22" left="24" right="24" top="22"/>
+                </padding>
+
+                <!-- Header: title + filters -->
+                <HBox alignment="TOP_LEFT" spacing="16">
+                    <VBox spacing="2">
+                        <Label styleClass="page-title" text="Active Orders"/>
+                        <Label fx:id="subtitleLabel" styleClass="subtitle"
+                               text="0 open and recent orders across dining &amp; takeaway"/>
+                    </VBox>
+
+                    <Region HBox.hgrow="ALWAYS"/>
+
+                    <ComboBox fx:id="typeFilter" prefWidth="130" styleClass="filter-combo" promptText="All Types"/>
+                    <ComboBox fx:id="tableFilter" prefWidth="130" styleClass="filter-combo" promptText="All Tables"/>
+                </HBox>
+
+                <!-- Status chips -->
+                <HBox fx:id="statusChipsBox" spacing="8" styleClass="status-chips-box"/>
+
+                <!-- Order cards -->
+                <ScrollPane fitToWidth="true" styleClass="orders-scroll" VBox.vgrow="ALWAYS">
+                    <content>
+                        <VBox spacing="12">
+                            <Label fx:id="emptyLabel" styleClass="empty-state" text="No orders found"
+                                   visible="false" managed="false"/>
+                            <FlowPane fx:id="ordersGrid" hgap="14" vgap="14" prefWrapLength="960"/>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+            </VBox>
+        </HBox>
+    </center>
+</BorderPane>
