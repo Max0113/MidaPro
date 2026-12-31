@@ -37,6 +37,7 @@ MidaPro is a restaurant POS that runs on both the cashier device and the kitchen
    - Header with subtitle, status filter chips (All, New, Preparing, Ready, Served, Paid), and Type/Table dropdown filters.
    - One card per order: `#id`, location chip (`Table 01` / `Counter`), status badge, `Type • age • customer`, item lines with line totals, order total, and status action buttons (currently demo alerts).
    - Status mapping: `NEW` → New, `PREPARING` → Preparing, `DONE` → Ready, `is_paid = TRUE` → Paid (no new DB migration needed).
+   - Auto-polling: a 2-second `Timeline` re-reads orders from MySQL so a new cashier order appears automatically without refreshing.
 
 4. **Dark mode**
    - Toggle button at the bottom of the sidebar.
@@ -497,7 +498,60 @@ Base:
 
 ---
 
-## 12. Fonts and images
+## 12. Chef Active Orders screen & auto-polling (`chef_orders.fxml` + `ChefOrdersController`)
+
+### Why polling exists
+
+The cashier and the chef are two separate running copies of the same app, connected only through the shared MySQL database. When the cashier clicks **Proceed to Payment**, `OrderDAO.placeOrder(...)` inserts a row into `orders` and its lines into `order_items`. The chef app is not notified directly, so the chef screen checks the database again every **2 seconds** and redraws itself when something changed.
+
+### Step-by-step: what happens in code
+
+1. **Screen opens (PIN `4321`)**
+   `PinController.openScreen("/application/view/chef_orders.fxml", ...)` loads the FXML. JavaFX calls `ChefOrdersController.initialize()`:
+   - `loadOrders()` → `OrderDAO.getAllOrdersWithItems()` loads all orders + items.
+   - `setupFilters()` → fills Type and Table dropdowns.
+   - `createStatusChips()` → builds All / New / Preparing / Ready / Served / Paid chips.
+   - `refreshOrders()` → builds the order cards.
+   - `lastOrdersSignature = buildOrdersSignature()` → stores a fingerprint of the data just drawn.
+   - `startPolling()` → creates and starts the timer.
+   - `updateThemeIcon()` → moon/sun icon from `ThemeManager`.
+
+2. **Timer creation (`startPolling()`)**
+   ```java
+   pollTimeline = new Timeline(new KeyFrame(
+           Duration.seconds(POLL_INTERVAL_SECONDS),   // 2 seconds
+           event -> pollOrders()
+   ));
+   pollTimeline.setCycleCount(Timeline.INDEFINITE);
+   pollTimeline.play();
+   ```
+   - `Timeline` + `KeyFrame` is JavaFX's built-in animation timer. It calls `pollOrders()` on the JavaFX Application Thread every 2 seconds.
+   - A listener on `root.sceneProperty()` stops the timeline when the chef root is removed from the scene (`newScene == null`), so it does not keep querying after the screen is replaced.
+
+3. **Each poll (`pollOrders()`)**
+   - `loadOrders()` calls `OrderDAO.getAllOrdersWithItems()` again. That method runs:
+     1. `SELECT ... FROM orders ORDER BY created_at DESC`
+     2. `SELECT ... FROM order_items oi JOIN menu_items mi ...`
+     then attaches each line to its order in a `HashMap<Integer, Order>`.
+   - `buildOrdersSignature()` builds a small text fingerprint: the current minute, plus each order's `id`, `status`, `tableNumber`, customer name, and every item's `menuItem.id x quantity`.
+   - If the new fingerprint equals `lastOrdersSignature`, nothing changed → **no UI rebuild** (avoids flicker and keeps scroll position).
+   - If it differs (new order, changed status, new item, paid flag, or the minute changed so relative labels like `2m ago` refresh), it saves the new fingerprint and calls:
+     - `refreshTableFilterOptions()` — updates Table dropdown values while keeping the selected table if it still exists.
+     - `createStatusChips()` — updates `All (N)` count and keeps the selected status filter.
+     - `refreshOrders()` — rebuilds the visible order cards; the previous scroll position is restored with `Platform.runLater(...)`.
+
+4. **Cashier → chef latency**
+   The cashier inserts the order immediately on **Proceed to Payment**. Within at most 2 seconds the chef's next `pollOrders()` sees the new row, the fingerprint changes, and a new card appears automatically — no refresh button needed.
+
+### Notes
+
+- Polling runs on the JavaFX UI thread; with a local MySQL database the two small queries are fast enough for a coursework/demo app. For a large production system, move the DB call to a `Task`/background thread.
+- Polling only reloads data; it does not touch the cashier screen or the database (read-only queries).
+- Each poll also refreshes the `All (N)` counter and relative times (`just now`, `2m ago`).
+
+---
+
+## 13. Fonts and images
 
 - **Fonts:** `resources/application/fonts/Poppins-{Regular,Medium,SemiBold,Bold}.ttf`, downloaded from Google Fonts. Loaded once by `MainApp.loadFonts()` through `Font.loadFont(InputStream, 12)`. CSS then refers to family `"Poppins"`.
 - **Dish images:** `resources/application/assets/images/*.jpg` (~22 Moroccan dishes: tajines, couscous, brochettes, salads, drinks, desserts). `Utils.getItemImage` computes filename from the dish name in DB, so DB dish names must match the slugified filenames (e.g. `Tajine Poulet Citron` → `tajine_poulet_citron.jpg`). Missing image → emoji fallback based on category.
@@ -505,7 +559,7 @@ Base:
 
 ---
 
-## 13. End-to-end flow (what happens when a cashier uses the app)
+## 14. End-to-end flow (what happens when a cashier uses the app)
 
 ```
 App starts
@@ -521,6 +575,8 @@ User enters PIN and clicks Unlock Terminal
       → ChefOrdersController.initialize()
           → OrderDAO.getAllOrdersWithItems()
           → filters, status chips, order cards
+          → startPolling(): Timeline every 2s calls pollOrders()
+              → reloads orders, compares fingerprint, rebuilds cards if changed
   → other PIN: red error message, PIN cleared
 
 Cashier screen loaded
@@ -557,7 +613,7 @@ Cashier clicks Back to Terminal instead
 
 ---
 
-## 14. How to explain the code to a professor (quick talking points)
+## 15. How to explain the code to a professor (quick talking points)
 
 - **MVC-ish separation:** `model` = data classes; `view` = FXML + CSS; `controller` = JavaFX controllers; `db` = DAO/data access; `util` = cross-cutting helpers.
 - **No SQL in UI/controllers** — all SQL is isolated in `OrderDAO` (single responsibility). Prepared statements prevent injection; order creation is transactional.
@@ -566,10 +622,11 @@ Cashier clicks Back to Terminal instead
 - **Modern Java features:** `record` (`PaymentDetails`), `switch` expressions (`emojiFor`), `var`, lambdas/streams (`refreshProducts`), try-with-resources (`OrderDAO`), text blocks not used.
 - **Resources bundled:** Poppins fonts and Feather icon font shipped inside the app; images matched by slug naming with emoji fallback.
 - **Modular app:** `module-info.java` controls JavaFX/DB/Preferences access; FXML reflection requires `opens`.
+- **Auto-refresh:** the chef screen uses a `Timeline` (2s) that reloads orders from MySQL and compares a fingerprint before rebuilding cards, so new cashier orders appear automatically without a refresh button.
 
 ---
 
-## 15. Known limitations / possible oral-defense questions
+## 16. Known limitations / possible oral-defense questions
 
 | Topic | Current behavior / answer |
 | --- | --- |
@@ -578,7 +635,7 @@ Cashier clicks Back to Terminal instead
 | Unused classes | `Product` is legacy; `getOrdersByStatus`, `getItemsForOrder`, `updateStatus` are ready helpers not yet wired to buttons. |
 | Chef action buttons | Edit / Cancel / Pay / Checkout on order cards show an info alert only (not connected to DB updates yet). |
 | PIN security | Demo PINs are fixed in `PinController` (`1234` cashier, `4321` chef); staff cards are visual selection only and do not change the routing PIN. |
-| PIN screen refresh | Chef orders are loaded when the screen opens; there is no auto-polling yet. |
+| Chef auto-polling | The chef screen polls MySQL every 2 seconds on the JavaFX thread and reloads the cards when order data changes; no push/WebSocket is used. |
 | Split bill | Stored as a value, but totals are not divided per person on screen. |
 | Receipt print/email | Demo alerts only (no printer/SMTP integration). |
 | Customer/table | Tables are hardcoded (Table 01–04); customer name required by the current validation. |
@@ -592,7 +649,7 @@ Cashier clicks Back to Terminal instead
 
 ---
 
-## 16. Setup checklist
+## 17. Setup checklist
 
 1. Install JDK 17+ and MySQL (XAMPP/WAMP/MySQL Server).
 2. Import/run `initiation_database_20261207.sql` (creates `restaurant_db` + tables + sample items), then `migration_20261227_design.sql` (adds description + payment columns).
@@ -602,3 +659,4 @@ Cashier clicks Back to Terminal instead
 6. Optional: add dish descriptions via SQL `UPDATE menu_items SET description = '...' WHERE name = '...';` and add images named after expected slugs in `src/main/resources/application/assets/images/`.
 7. Test dark mode with the bottom sidebar button; it should persist across restarts via `java.util.prefs`.
 8. On the PIN screen test: `1234` opens the cashier terminal, `4321` opens chef Active Orders, and any other PIN shows the error message.
+9. To test auto-polling: open the chef screen in one run (PIN `4321`), open the cashier in another run (PIN `1234`), place an order with **Proceed to Payment** — it appears on the chef screen within about 2 seconds.

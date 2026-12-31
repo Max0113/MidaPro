@@ -67,7 +67,7 @@
                 <HBox fx:id="statusChipsBox" spacing="8" styleClass="status-chips-box"/>
 
                 <!-- Order cards -->
-                <ScrollPane fitToWidth="true" styleClass="orders-scroll" VBox.vgrow="ALWAYS">
+                <ScrollPane fx:id="ordersScroll" fitToWidth="true" styleClass="orders-scroll" VBox.vgrow="ALWAYS">
                     <content>
                         <VBox spacing="12">
                             <Label fx:id="emptyLabel" styleClass="empty-state" text="No orders found"
