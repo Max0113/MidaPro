@@ -32,10 +32,8 @@ public class PinController {
     @FXML private Label roleBadgeLabel;
     @FXML private Label errorLabel;
 
-    @FXML private HBox cardElena;
-    @FXML private HBox cardMarcus;
-    @FXML private HBox cardKenji;
-    @FXML private HBox cardSofia;
+    @FXML private HBox cardYassin;
+    @FXML private HBox cardYouness;
 
     @FXML private Circle pinDot1;
     @FXML private Circle pinDot2;
@@ -53,8 +51,8 @@ public class PinController {
     @FXML
     public void initialize() {
         dots = new Circle[]{pinDot1, pinDot2, pinDot3, pinDot4};
-        selectedCard = cardElena;
-        selectStaff(cardElena, "Elena R.", "Cashier • Route POS");
+        selectedCard = cardYassin;
+        selectStaff(cardYassin, "Yassin", "Cashier");
     }
 
     // =========================
@@ -62,23 +60,13 @@ public class PinController {
     // =========================
 
     @FXML
-    private void selectElena() {
-        selectStaff(cardElena, "Elena R.", "Cashier • Route POS");
+    private void selectYassin() {
+        selectStaff(cardYassin, "Yassin", "Cashier");
     }
 
     @FXML
-    private void selectMarcus() {
-        selectStaff(cardMarcus, "Marcus V.", "Manager • Admin");
-    }
-
-    @FXML
-    private void selectKenji() {
-        selectStaff(cardKenji, "Kenji S.", "Chef • KDS");
-    }
-
-    @FXML
-    private void selectSofia() {
-        selectStaff(cardSofia, "Sofia A.", "Orders");
+    private void selectYouness() {
+        selectStaff(cardYouness, "Youness", "Chef");
     }
 
     private void selectStaff(HBox card, String name, String role) {

@@ -12,7 +12,7 @@ MidaPro is a restaurant POS that runs on both the cashier device and the kitchen
 
 0. **PIN entry screen** (`pin.fxml` — first screen when the app starts)
    - White rounded sign-in card on the cream background.
-   - Left side: terminal title, 2×2 selectable staff cards (Elena, Marcus, Kenji, Sofia), shift info and demo PINs.
+   - Left side: terminal title, two selectable staff cards (Yassin — Cashier, Youness — Chef), shift info and demo PINs.
    - Right side: "Signing in as …" + role badge, 4 PIN dots, 3×4 keypad (1–9, Clear, 0, backspace), and **Unlock Terminal**.
    - `1234` opens the cashier Orders Terminal (`main.fxml`); `4321` opens the chef Active Orders screen (`chef_orders.fxml`); any other PIN shows an error.
    - Follows the saved light/dark preference; no theme toggle on this screen.

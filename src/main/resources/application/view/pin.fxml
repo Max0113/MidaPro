@@ -42,79 +42,45 @@
             <VBox spacing="10">
                 <Label styleClass="pin-section-label" text="SELECT STAFF MEMBER"/>
 
-                <!-- 2 x 2 staff cards -->
-                <VBox spacing="12">
-                    <HBox spacing="12">
-                        <HBox fx:id="cardElena" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
-                              onMouseClicked="#selectElena" spacing="10" styleClass="staff-card, selected">
-                            <padding>
-                                <Insets bottom="12" left="12" right="12" top="12"/>
-                            </padding>
-                            <StackPane maxHeight="42" maxWidth="42" minHeight="42" minWidth="42"
-                                       styleClass="staff-avatar">
-                                <Label styleClass="staff-avatar-text" text="ER"/>
-                            </StackPane>
-                            <VBox spacing="2">
-                                <Label styleClass="staff-name" text="Elena R."/>
-                                <Label styleClass="staff-role" text="Cashier • Route POS"/>
-                            </VBox>
-                        </HBox>
-
-                        <HBox fx:id="cardMarcus" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
-                              onMouseClicked="#selectMarcus" spacing="10" styleClass="staff-card">
-                            <padding>
-                                <Insets bottom="12" left="12" right="12" top="12"/>
-                            </padding>
-                            <StackPane maxHeight="42" maxWidth="42" minHeight="42" minWidth="42"
-                                       styleClass="staff-avatar">
-                                <Label styleClass="staff-avatar-text" text="MV"/>
-                            </StackPane>
-                            <VBox spacing="2">
-                                <Label styleClass="staff-name" text="Marcus V."/>
-                                <Label styleClass="staff-role" text="Manager • Admin"/>
-                            </VBox>
-                        </HBox>
+                <!-- Cashier and Chef staff cards -->
+                <HBox spacing="12">
+                    <HBox fx:id="cardYassin" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+                          onMouseClicked="#selectYassin" spacing="10" styleClass="staff-card, selected">
+                        <padding>
+                            <Insets bottom="12" left="12" right="12" top="12"/>
+                        </padding>
+                        <StackPane maxHeight="42" maxWidth="42" minHeight="42" minWidth="42"
+                                   styleClass="staff-avatar">
+                            <Label styleClass="staff-avatar-text" text="YA"/>
+                        </StackPane>
+                        <VBox spacing="2">
+                            <Label styleClass="staff-name" text="Yassin"/>
+                            <Label styleClass="staff-role" text="Cashier"/>
+                        </VBox>
                     </HBox>
 
-                    <HBox spacing="12">
-                        <HBox fx:id="cardKenji" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
-                              onMouseClicked="#selectKenji" spacing="10" styleClass="staff-card">
-                            <padding>
-                                <Insets bottom="12" left="12" right="12" top="12"/>
-                            </padding>
-                            <StackPane maxHeight="42" maxWidth="42" minHeight="42" minWidth="42"
-                                       styleClass="staff-avatar">
-                                <Label styleClass="staff-avatar-text" text="KS"/>
-                            </StackPane>
-                            <VBox spacing="2">
-                                <Label styleClass="staff-name" text="Kenji S."/>
-                                <Label styleClass="staff-role" text="Chef • KDS"/>
-                            </VBox>
-                        </HBox>
-
-                        <HBox fx:id="cardSofia" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
-                              onMouseClicked="#selectSofia" spacing="10" styleClass="staff-card">
-                            <padding>
-                                <Insets bottom="12" left="12" right="12" top="12"/>
-                            </padding>
-                            <StackPane maxHeight="42" maxWidth="42" minHeight="42" minWidth="42"
-                                       styleClass="staff-avatar">
-                                <Label styleClass="staff-avatar-text" text="SA"/>
-                            </StackPane>
-                            <VBox spacing="2">
-                                <Label styleClass="staff-name" text="Sofia A."/>
-                                <Label styleClass="staff-role" text="Orders"/>
-                            </VBox>
-                        </HBox>
+                    <HBox fx:id="cardYouness" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"
+                          onMouseClicked="#selectYouness" spacing="10" styleClass="staff-card">
+                        <padding>
+                            <Insets bottom="12" left="12" right="12" top="12"/>
+                        </padding>
+                        <StackPane maxHeight="42" maxWidth="42" minHeight="42" minWidth="42"
+                                   styleClass="staff-avatar">
+                            <Label styleClass="staff-avatar-text" text="YO"/>
+                        </StackPane>
+                        <VBox spacing="2">
+                            <Label styleClass="staff-name" text="Youness"/>
+                            <Label styleClass="staff-role" text="Chef"/>
+                        </VBox>
                     </HBox>
-                </VBox>
+                </HBox>
             </VBox>
 
             <Region VBox.vgrow="ALWAYS"/>
 
             <VBox spacing="4" styleClass="pin-footer">
                 <Label styleClass="pin-shift" text="Shift: Evening Service"/>
-                <Label styleClass="pin-demo" text="Demo PINs — 1234: Cashier  •  4321: Chef"/>
+                <Label styleClass="pin-demo" text="Demo PINs — 1234: Yassin (Cashier)  •  4321: Youness (Chef)"/>
             </VBox>
         </VBox>
 
@@ -125,8 +91,8 @@
             </padding>
 
             <VBox maxWidth="340" spacing="12">
-                <Label fx:id="signingInLabel" styleClass="pin-signing" text="Signing in as Elena R."/>
-                <Label fx:id="roleBadgeLabel" maxWidth="-Infinity" styleClass="pin-role-badge" text="Cashier • Route POS"/>
+                <Label fx:id="signingInLabel" styleClass="pin-signing" text="Signing in as Yassin"/>
+                <Label fx:id="roleBadgeLabel" maxWidth="-Infinity" styleClass="pin-role-badge" text="Cashier"/>
 
                 <Region prefHeight="6"/>
 
