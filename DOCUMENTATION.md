@@ -29,14 +29,15 @@ MidaPro is a restaurant POS that runs on both the cashier device and the kitchen
    - Opens after the order is saved to the database.
    - Left card: order items, discount `%`, split-bill stepper, tip chips (0/10/15/20%), and totals box (Subtotal, Discount, Tax 10%, Tip, Total Due).
    - Right card: payment method (Cash / Card / Cash + Card), cash tendered, change due (green), quick cash buttons (`Exact`, rounded `$10` increments), receipt delivery controls (Print / Email), and **Mark Order as Paid**.
-   - **Back to Terminal** returns to the main screen without losing the cart.
+   - **Back to Terminal** cancels the order (deletes it and its items from the database) and returns to the main screen without losing the cart.
    - **Mark Order as Paid** validates the payment, saves payment details to MySQL, shows a confirmation, clears the cart and returns to the main screen.
 
 3. **Chef Active Orders screen** (`chef_orders.fxml`)
    - Reads all orders and their items from the shared `restaurant_db`.
-   - Header with subtitle, status filter chips (All, New, Preparing, Ready, Served, Paid), and Type/Table dropdown filters.
+   - Header with subtitle, status filter chips (All, New, Prepared, Ready, Served, Paid), and Type/Table dropdown filters.
    - One card per order: `#id`, location chip (`Table 01` / `Counter`), status badge, `Type • age • customer`, item lines with line totals, order total, and status action buttons (currently demo alerts).
-   - Status mapping: `NEW` → New, `PREPARING` → Preparing, `DONE` → Ready, `is_paid = TRUE` → Paid (no new DB migration needed).
+   - Clicking a **New** order card updates its database status to `PREPARING`, so it immediately moves to the **Prepared** badge (other action buttons are still demos).
+   - Status mapping: `NEW` → New, `PREPARING` → Prepared, `DONE` → Ready, `is_paid = TRUE` → Paid (no new DB migration needed).
    - Auto-polling: a 2-second `Timeline` re-reads orders from MySQL so a new cashier order appears automatically without refreshing.
 
 4. **Dark mode**
@@ -221,7 +222,7 @@ Represents an `orders` row, used by the chef Active Orders screen.
 
 ### `OrderStatus`
 Enum: `NEW`, `PREPARING`, `READY`, `SERVED`, `PAID`, each with a display `label`.
-- `fromDatabase(dbStatus, isPaid)` translates the DB values: `NEW` → New, `PREPARING` → Preparing, `DONE`/`READY` → Ready, `SERVED` → Served, and `is_paid = TRUE` → Paid.
+- `fromDatabase(dbStatus, isPaid)` translates the DB values: `NEW` → New, `PREPARING` → Prepared, `DONE`/`READY` → Ready, `SERVED` → Served, and `is_paid = TRUE` → Paid.
 - The MySQL column remains `ENUM('NEW','PREPARING','DONE')`; no schema change is needed because translation happens in Java.
 
 ### `PaymentDetails` (Java record)
@@ -260,9 +261,10 @@ Static methods. Every method catches `SQLException`, prints stack trace, and ret
 | `getAllMenuItems()` | `SELECT id, name, price, category, description, is_available, image_path FROM menu_items WHERE is_available = TRUE ORDER BY category, name` | `MainController.loadMenuFromDb()` | Loads visible menu at startup |
 | `placeOrder(customerName, tableNumber, items)` | Transaction: `INSERT INTO orders (customer_name, table_number, status) VALUES (?, ?, 'NEW')`, read generated id, then batch `INSERT INTO order_items (order_id, menu_item_id, quantity)` and `commit()` | `MainController.handlePayment()` | Saves the cart as an order and returns its new id (or `-1`) |
 | `getAllOrdersWithItems()` | Two queries: all orders (newest first, including `is_paid`, payment fields) and all order lines joined with `menu_items`; lines attached in memory | `ChefOrdersController.loadOrders()` | Loads every order + items for the chef screen |
-| `getOrdersByStatus(status)` | `SELECT id, customer_name, table_number, status, created_at FROM orders WHERE status = ? ORDER BY created_at ASC` | Available helper for future polling | Lists orders for kitchen |
+| `getOrdersByStatus(status)` | `SELECT id, customer_name, table_number, status, created_at FROM orders WHERE status = ? ORDER BY created_at ASC` | Available helper | Lists orders for kitchen |
 | `getItemsForOrder(orderId)` | `SELECT ... FROM order_items oi JOIN menu_items mi ON mi.id = oi.menu_item_id WHERE oi.order_id = ?` | Available helper | Loads items of one order |
-| `updateStatus(orderId, newStatus)` | `UPDATE orders SET status = ? WHERE id = ?` | Available helper | Changes order status |
+| `updateStatus(orderId, newStatus)` | `UPDATE orders SET status = ? WHERE id = ?` (maps `READY` → SQL `DONE`) | `ChefOrdersController.markOrderPrepared()` | Changes order status (New → Prepared) |
+| `deleteOrder(orderId)` | `DELETE FROM orders WHERE id = ?` | `MainController` checkout `onBack` | Cancels an order when leaving checkout; `order_items` rows cascade-delete |
 | `markOrderPaid(orderId, payment)` | `UPDATE orders SET is_paid = TRUE, payment_method = ?, discount_percent = ?, tip_percent = ?, split_bill = ?, cash_tendered = ? WHERE id = ?` | `CheckoutController.handleMarkPaid()` | Saves payment information |
 
 Why transaction in `placeOrder`? If inserting an item fails, the order header would be left without items. `setAutoCommit(false)` + `commit()`/`rollback()` ensures the order is all-or-nothing.
@@ -354,7 +356,7 @@ Methods:
 | `refreshCart()` | Rebuilds cart rows (`name`, `qty × unit price`, line total), computes subtotal, item count, 10% tax, total, updates labels. |
 | `handlePayment()` | Validates cart non-empty and customer name present; parses table number digits; builds `OrderItem` list from cart; calls `OrderDAO.placeOrder`; on success sets `orderNumberLabel` to `#id` and calls `openCheckout()`. |
 | `parseTableNumber(label)` | Extracts digits from `"Table 03"` → `3`, fallback `1`. |
-| `openCheckout(orderId, customer, tableLabel, items)` | Loads `checkout.fxml` with `FXMLLoader`, passes data via `CheckoutController.setOrder(...)`, wires `onBack` and `onPaid` callbacks, applies current theme, swaps scene root. On paid: clears cart/customer, resets order label, refreshes UI, returns to main root. |
+| `openCheckout(orderId, customer, tableLabel, items)` | Loads `checkout.fxml` with `FXMLLoader`, passes data via `CheckoutController.setOrder(...)`, wires `onBack` and `onPaid` callbacks, applies current theme, swaps scene root. On back: calls `OrderDAO.deleteOrder(orderId)` to cancel the order, resets order label, returns to main root with cart kept. On paid: clears cart/customer, resets order label, refreshes UI, returns to main root. |
 | `showAlert(type, title, message)` | Static helper showing a JavaFX `Alert` (`showAndWait()`). |
 
 Calculation used on main screen:
@@ -423,7 +425,7 @@ Methods:
 | `recalculate()` | Computes `discountAmount`, `taxable`, `tax`, `tipAmount`, `totalDue`; updates all labels; rebuilds quick buttons; keeps Card cash field synced. |
 | `handlePrintReceipt()` | Demo information alert (printing not connected). |
 | `handleSendEmail()` | Basic `@` validation then demo confirmation alert. |
-| `handleBack()` | Runs `onBack` — returns to main screen with cart preserved. |
+| `handleBack()` | Runs `onBack` — deletes the order from the DB (cancel) and returns to main screen with cart preserved. |
 | `handleMarkPaid()` | Validates cash (Cash must cover total; Cash + Card cash between 0 and total); builds `PaymentDetails` (Card records cash = total); calls `OrderDAO.markOrderPaid`; on success updates badge to `Status: Paid`, shows info alert, runs `onPaid`. |
 | `parseDouble`, `clamp`, `showAlert` | Small helpers for parsing safely, bounding values, and showing alerts. |
 
@@ -510,7 +512,7 @@ The cashier and the chef are two separate running copies of the same app, connec
    `PinController.openScreen("/application/view/chef_orders.fxml", ...)` loads the FXML. JavaFX calls `ChefOrdersController.initialize()`:
    - `loadOrders()` → `OrderDAO.getAllOrdersWithItems()` loads all orders + items.
    - `setupFilters()` → fills Type and Table dropdowns.
-   - `createStatusChips()` → builds All / New / Preparing / Ready / Served / Paid chips.
+   - `createStatusChips()` → builds All / New / Prepared / Ready / Served / Paid chips.
    - `refreshOrders()` → builds the order cards.
    - `lastOrdersSignature = buildOrdersSignature()` → stores a fingerprint of the data just drawn.
    - `startPolling()` → creates and starts the timer.
@@ -543,11 +545,22 @@ The cashier and the chef are two separate running copies of the same app, connec
 4. **Cashier → chef latency**
    The cashier inserts the order immediately on **Proceed to Payment**. Within at most 2 seconds the chef's next `pollOrders()` sees the new row, the fingerprint changes, and a new card appears automatically — no refresh button needed.
 
+### Clicking a New order → Prepared
+
+In `createOrderCard(order)`, when `order.getStatus() == OrderStatus.NEW`:
+- The card gets a hand cursor and an `onMouseClicked` handler.
+- If the click is on an action button (`isInsideButton(event.getTarget())`), the card handler is skipped.
+- Otherwise `markOrderPrepared(order)` runs:
+  - `OrderDAO.updateStatus(order.getId(), OrderStatus.PREPARING)` executes `UPDATE orders SET status = 'PREPARING' WHERE id = ?`.
+  - `loadOrders()` reloads from MySQL, then filters/chips/cards are rebuilt immediately, so the badge changes from **New** to **Prepared** without waiting for the 2s poll.
+  - The next poll sees the same data signature and does not redraw again.
+
 ### Notes
 
 - Polling runs on the JavaFX UI thread; with a local MySQL database the two small queries are fast enough for a coursework/demo app. For a large production system, move the DB call to a `Task`/background thread.
 - Polling only reloads data; it does not touch the cashier screen or the database (read-only queries).
 - Each poll also refreshes the `All (N)` counter and relative times (`just now`, `2m ago`).
+- If the cashier clicks **Back to Terminal**, `MainController`'s `onBack` callback calls `OrderDAO.deleteOrder(orderId)`; the row disappears from `orders` (and its `order_items` via cascade), so the next poll also removes the card from the chef screen.
 
 ---
 
@@ -607,8 +620,12 @@ Cashier clicks Mark Order as Paid
   → onPaid callback: clear cart/customer, reset order label, switch back to main screen
 
 Cashier clicks Back to Terminal instead
-  → onBack callback: switch scene root back to main screen
-  → cart is still in memory unchanged (order already inserted stays in DB)
+  → onBack callback: OrderDAO.deleteOrder(orderId)
+      [DELETE FROM orders WHERE id=?  → order_items cascade-deleted]
+  → orderNumberLabel reset to #New
+  → switch scene root back to main screen
+  → cart is still in memory unchanged; order is cancelled and removed from DB
+  → chef polling no longer sees it (card disappears from chef screen)
 ```
 
 ---
@@ -633,7 +650,7 @@ Cashier clicks Back to Terminal instead
 | README outdated | It still describes an in-memory no-database version; current code uses MySQL and the Moroccan menu. |
 | Unused dependencies | ControlsFX/FormsFX/ValidatorFX/BootstrapFX and JavaFX web/swing/media are declared for future use only. |
 | Unused classes | `Product` is legacy; `getOrdersByStatus`, `getItemsForOrder`, `updateStatus` are ready helpers not yet wired to buttons. |
-| Chef action buttons | Edit / Cancel / Pay / Checkout on order cards show an info alert only (not connected to DB updates yet). |
+| Chef order card click | Clicking a New order card updates its DB status to PREPARING (shows Prepared). Edit / Cancel / Pay / Checkout action buttons still show an info alert only. |
 | PIN security | Demo PINs are fixed in `PinController` (`1234` cashier, `4321` chef); staff cards are visual selection only and do not change the routing PIN. |
 | Chef auto-polling | The chef screen polls MySQL every 2 seconds on the JavaFX thread and reloads the cards when order data changes; no push/WebSocket is used. |
 | Split bill | Stored as a value, but totals are not divided per person on screen. |
@@ -644,8 +661,8 @@ Cashier clicks Back to Terminal instead
 | Images | Dish name must slug-match filename; otherwise emoji fallback. |
 | Schema changes | Existing databases must run `migration_20261227_design.sql` (phpMyAdmin SQL tab or CLI). |
 | No tests yet | JUnit dependencies exist; `src/test` not created. |
-| Back from checkout | Order header+items were already inserted when opening checkout; going back keeps cart on screen and leaves the NEW order in DB. Re-proceeding creates another order. |
-| Status vs paid | Kitchen status stays `NEW` after payment; payment is tracked separately with `orders.is_paid` so the chef flow is not broken. |
+| Back from checkout | Order header+items were inserted when opening checkout; clicking Back to Terminal deletes that order from DB (cancel) and keeps the cart on screen for editing. Re-proceeding inserts a new order. |
+| Status vs paid | Kitchen status stays `NEW` after payment; payment is tracked separately with `orders.is_paid` and `OrderStatus.fromDatabase` shows it as Paid on the chef screen. |
 
 ---
 

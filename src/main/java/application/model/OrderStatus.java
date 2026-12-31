@@ -6,14 +6,14 @@ package application.model;
  * The database stores NEW, PREPARING or DONE plus an is_paid flag, so
  * fromDatabase() translates those values into the statuses shown in the UI:
  *   NEW        -> New
- *   PREPARING  -> Preparing
+ *   PREPARING  -> Prepared
  *   DONE       -> Ready
  *   is_paid    -> Paid
  * SERVED is already supported for when the order flow is extended.
  */
 public enum OrderStatus {
     NEW("New"),
-    PREPARING("Preparing"),
+    PREPARING("Prepared"),
     READY("Ready"),
     SERVED("Served"),
     PAID("Paid");

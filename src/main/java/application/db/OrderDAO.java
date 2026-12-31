@@ -261,8 +261,29 @@ public class OrderDAO {
         try (Connection c = DBConnection.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
 
-            ps.setString(1, newStatus.name());
+            // The SQL column still uses the old DONE value for Ready.
+            String dbStatus = newStatus == OrderStatus.READY ? "DONE" : newStatus.name();
+            ps.setString(1, dbStatus);
             ps.setInt(2, orderId);
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // -------------------------------------------------
+    // WRITE: cancel/delete an order (e.g. Back to Terminal on checkout)
+    // order_items rows are removed automatically by ON DELETE CASCADE.
+    // -------------------------------------------------
+    public static boolean deleteOrder(int orderId) {
+        String sql = "DELETE FROM orders WHERE id = ?";
+
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setInt(1, orderId);
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {

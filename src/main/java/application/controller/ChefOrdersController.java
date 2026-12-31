@@ -9,6 +9,8 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.scene.Cursor;
+import javafx.scene.Node;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -334,7 +336,48 @@ public class ChefOrdersController {
         footer.setAlignment(Pos.CENTER_LEFT);
 
         card.getChildren().addAll(header, subtitle, itemsBox, separator, footer);
+
+        // A New order becomes Prepared when the chef clicks its card.
+        if (order.getStatus() == OrderStatus.NEW) {
+            card.setCursor(Cursor.HAND);
+            card.setOnMouseClicked(event -> {
+                if (!isInsideButton(event.getTarget())) {
+                    markOrderPrepared(order);
+                }
+            });
+        }
+
         return card;
+    }
+
+    /** Called when the chef clicks a New order card: saves status PREPARING in MySQL. */
+    private void markOrderPrepared(Order order) {
+        if (!OrderDAO.updateStatus(order.getId(), OrderStatus.PREPARING)) {
+            showAlert(Alert.AlertType.ERROR, "Update Failed",
+                    "Could not update order #" + order.getId() + ". Check the database connection.");
+            return;
+        }
+
+        // Reload immediately so the card shows the new "Prepared" badge without waiting for polling.
+        loadOrders();
+        lastOrdersSignature = buildOrdersSignature();
+        refreshTableFilterOptions();
+        createStatusChips();
+        refreshOrders();
+    }
+
+    /** True when a mouse click happened on a button (so the card click should be ignored). */
+    private static boolean isInsideButton(Object target) {
+        if (!(target instanceof Node node)) {
+            return false;
+        }
+        while (node != null) {
+            if (node instanceof Button) {
+                return true;
+            }
+            node = node.getParent();
+        }
+        return false;
     }
 
     private HBox createActions(OrderStatus status) {
