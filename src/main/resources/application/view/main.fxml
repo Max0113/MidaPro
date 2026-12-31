@@ -34,42 +34,6 @@
                     <FontIcon iconLiteral="fth-coffee" iconSize="24"/>
                 </StackPane>
 
-                <Button styleClass="nav-button" focusTraversable="false">
-                    <graphic>
-                        <FontIcon iconLiteral="fth-book-open" iconSize="20"/>
-                    </graphic>
-                </Button>
-                <Button styleClass="nav-button" focusTraversable="false">
-                    <graphic>
-                        <FontIcon iconLiteral="fth-menu" iconSize="20"/>
-                    </graphic>
-                </Button>
-                <Button styleClass="nav-button" focusTraversable="false">
-                    <graphic>
-                        <FontIcon iconLiteral="fth-tag" iconSize="20"/>
-                    </graphic>
-                </Button>
-                <Button styleClass="nav-button" focusTraversable="false">
-                    <graphic>
-                        <FontIcon iconLiteral="fth-layers" iconSize="20"/>
-                    </graphic>
-                </Button>
-                <Button styleClass="nav-button" focusTraversable="false">
-                    <graphic>
-                        <FontIcon iconLiteral="fth-droplet" iconSize="20"/>
-                    </graphic>
-                </Button>
-                <Button styleClass="nav-button" focusTraversable="false">
-                    <graphic>
-                        <FontIcon iconLiteral="fth-pie-chart" iconSize="20"/>
-                    </graphic>
-                </Button>
-                <Button styleClass="nav-button" focusTraversable="false">
-                    <graphic>
-                        <FontIcon iconLiteral="fth-package" iconSize="20"/>
-                    </graphic>
-                </Button>
-
                 <Region VBox.vgrow="ALWAYS"/>
 
                 <!-- Dark mode toggle (bottom of sidebar) -->

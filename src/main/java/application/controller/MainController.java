@@ -445,8 +445,17 @@ public class MainController {
 
             checkout.setOrder(orderId, customer, tableLabel, selectedOrderType, items);
 
-            // "Back to Terminal": return to this same main screen (cart is kept).
-            checkout.setOnBack(() -> scene.setRoot(mainRoot));
+            // "Back to Terminal": cancel the order (delete it from the DB) and
+            // return to the main screen with the cart still there for editing.
+            checkout.setOnBack(() -> {
+                if (!OrderDAO.deleteOrder(orderId)) {
+                    showAlert(Alert.AlertType.ERROR, "Cancel Failed",
+                            "Could not cancel order #" + orderId + ". Check the database connection.");
+                    return;
+                }
+                orderNumberLabel.setText("#New");
+                scene.setRoot(mainRoot);
+            });
 
             // "Mark Order as Paid": clear the cart, then return to the main screen.
             checkout.setOnPaid(() -> {
