@@ -3,50 +3,95 @@ package application.controller;
 import application.db.OrderDAO;
 import application.model.MenuItem;
 import application.model.OrderItem;
+import application.util.ThemeManager;
+import application.util.Utils;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.*;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.util.*;
+import java.io.IOException;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 
+/**
+ * Controller for the main POS screen (menu + cart).
+ *
+ * In short:
+ *  - menu items are loaded from the database once at startup
+ *  - the cart is kept in memory as "menuItemId -> quantity"
+ *  - clicking "Proceed to Payment" saves the order and opens the checkout screen
+ */
 public class MainController {
+
+    private static final double TAX_RATE = 0.10;
+    private static final double CARD_WIDTH = 238;
+    private static final double IMAGE_WIDTH = 214;
+    private static final double IMAGE_HEIGHT = 130;
 
     // =========================
     // STATE
     // =========================
 
-    /** cart: menuItemId -> quantity */
+    /** cart: menuItemId -> quantity (LinkedHashMap keeps the order items were added) */
     private final Map<Integer, Integer> cart = new LinkedHashMap<>();
 
-    /** loaded from DB on initialize() */
+    /** menu loaded from the database in initialize() */
     private final List<MenuItem> menuItems = new ArrayList<>();
 
     /** fast lookup: id -> MenuItem */
     private final Map<Integer, MenuItem> menuById = new HashMap<>();
 
     private String selectedCategory = "All";
-
-    private static final double TAX_RATE = 0.10;
+    private String selectedOrderType = "Dine In";
 
     // =========================
     // FXML COMPONENTS
     // =========================
 
+    @FXML private BorderPane root;
+    @FXML private Button themeToggleButton;
+    @FXML private FontIcon themeToggleIcon;
+
+    @FXML private Label availableCountLabel;
     @FXML private TextField searchField;
-    @FXML private FlowPane productGrid;
     @FXML private HBox categoriesBox;
-    @FXML private HBox orderTypes;
-    @FXML private VBox cartItems;
+    @FXML private FlowPane productGrid;
+
+    @FXML private Label orderNumberLabel;
     @FXML private ComboBox<String> tableCombo;
     @FXML private TextField customerField;
+    @FXML private HBox orderTypes;
+    @FXML private VBox cartItems;
     @FXML private Label itemCountLabel;
     @FXML private Label subtotalLabel;
     @FXML private Label taxLabel;
     @FXML private Label totalLabel;
+    @FXML private Button paymentButton;
 
     // =========================
     // INITIALIZE
@@ -54,78 +99,67 @@ public class MainController {
 
     @FXML
     public void initialize() {
-
         tableCombo.getItems().addAll("Table 01", "Table 02", "Table 03", "Table 04");
         tableCombo.setValue("Table 01");
 
-        loadMenuFromDb();        // <-- DB call replaces hardcoded list
+        loadMenuFromDb();
+        availableCountLabel.setText(menuItems.size() + " items available");
 
-        createCategories();
-        createOrderTypes();
+        createCategoryButtons();
+        createOrderTypeButtons();
 
-        searchField.textProperty().addListener(
-            (obs, oldValue, newValue) -> refreshProducts(newValue)
-        );
+        searchField.textProperty().addListener((obs, oldValue, newValue) -> refreshProducts(newValue));
 
         refreshProducts("");
         refreshCart();
+        updateThemeIcon();
     }
 
-    // =========================
-    // LOAD FROM DB
-    // =========================
-
     private void loadMenuFromDb() {
-        List<MenuItem> list = OrderDAO.getAllMenuItems();
         menuItems.clear();
         menuById.clear();
-        for (MenuItem m : list) {
-            menuItems.add(m);
-            menuById.put(m.getId(), m);
+
+        for (MenuItem item : OrderDAO.getAllMenuItems()) {
+            menuItems.add(item);
+            menuById.put(item.getId(), item);
         }
     }
 
     // =========================
-    // EMOJI (display-only, based on category)
+    // DARK / LIGHT MODE
     // =========================
 
-    private static String emojiFor(MenuItem item) {
-        return switch (item.getCategory()) {
-            case "Tajine"   -> "🍲";
-            case "Couscous" -> "🥘";
-            case "Grillade" -> "🍖";
-            case "Boisson"  -> "🥤";
-            case "Dessert"  -> "🍮";
-            case "Salade"   -> "🥗";
-            case "Entrée"   -> "🥣";
-            default         -> "🍽";
-        };
+    @FXML
+    private void toggleTheme() {
+        ThemeManager.toggle(root);
+        updateThemeIcon();
+    }
+
+    private void updateThemeIcon() {
+        themeToggleIcon.setIconLiteral(ThemeManager.isDark() ? "fth-sun" : "fth-moon");
     }
 
     // =========================
-    // CATEGORIES (built from DB data)
+    // CATEGORY CHIPS
     // =========================
 
-    private void createCategories() {
+    private void createCategoryButtons() {
+        // Build the category list from the database data (insertion order kept).
+        LinkedHashSet<String> categories = new LinkedHashSet<>();
+        categories.add("All");
+        menuItems.forEach(item -> categories.add(item.getCategory()));
 
-        LinkedHashSet<String> cats = new LinkedHashSet<>();
-        cats.add("All");
-        menuItems.forEach(m -> cats.add(m.getCategory()));
-
-        for (String name : cats) {
-
-            Button button = new Button(name);
+        for (String category : categories) {
+            Button button = new Button(category);
             button.getStyleClass().add("category-button");
-
-            if (name.equals(selectedCategory)) {
+            button.setFocusTraversable(false);
+            if (category.equals(selectedCategory)) {
                 button.getStyleClass().add("selected");
             }
 
             button.setOnAction(e -> {
-                selectedCategory = name;
-                categoriesBox.getChildren().forEach(n ->
-                    n.getStyleClass().remove("selected")
-                );
+                selectedCategory = category;
+                categoriesBox.getChildren().forEach(node -> node.getStyleClass().remove("selected"));
                 button.getStyleClass().add("selected");
                 refreshProducts(searchField.getText());
             });
@@ -135,21 +169,28 @@ public class MainController {
     }
 
     // =========================
-    // ORDER TYPES (unchanged)
+    // ORDER TYPE BUTTONS
     // =========================
 
-    private void createOrderTypes() {
-        for (String type : List.of("DINE IN", "TAKEAWAY", "DELIVERY")) {
-            Button button = new Button(type);
+    private void createOrderTypeButtons() {
+        String[] types = {"Dine In", "Takeaway", "Delivery"};
+        String[] icons = {"fth-coffee", "fth-shopping-bag", "fth-truck"};
+
+        for (int i = 0; i < types.length; i++) {
+            Button button = new Button(types[i], new FontIcon(icons[i]));
             button.getStyleClass().add("order-type");
-            if (type.equals("DINE IN")) button.getStyleClass().add("type-selected");
+            button.setFocusTraversable(false);
             button.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(button, Priority.ALWAYS);
 
+            if (types[i].equals(selectedOrderType)) {
+                button.getStyleClass().add("type-selected");
+            }
+
+            final String typeName = types[i];
             button.setOnAction(e -> {
-                orderTypes.getChildren().forEach(n ->
-                    n.getStyleClass().remove("type-selected")
-                );
+                selectedOrderType = typeName;
+                orderTypes.getChildren().forEach(node -> node.getStyleClass().remove("type-selected"));
                 button.getStyleClass().add("type-selected");
             });
 
@@ -158,89 +199,149 @@ public class MainController {
     }
 
     // =========================
-    // PRODUCT CARD (now takes MenuItem)
+    // PRODUCT CARDS
     // =========================
 
     private VBox createProductCard(MenuItem item) {
+        int quantity = cart.getOrDefault(item.getId(), 0);
 
-        VBox card = new VBox(9);
+        VBox card = new VBox(8);
         card.getStyleClass().add("product-card");
-        card.setPrefWidth(190);
+        if (quantity > 0) {
+            card.getStyleClass().add("product-card-selected");
+        }
+        card.setPrefWidth(CARD_WIDTH);
         card.setPadding(new Insets(12));
 
-        StackPane imageContainer = new StackPane();
-        imageContainer.getStyleClass().add("food-image");
-        imageContainer.setPrefHeight(145);
-        imageContainer.setMaxWidth(Double.MAX_VALUE);
+        // --- image (or emoji fallback) ---
+        StackPane imageBox = new StackPane();
+        imageBox.getStyleClass().add("food-image");
+        imageBox.setPrefSize(IMAGE_WIDTH, IMAGE_HEIGHT);
+        imageBox.setMinSize(IMAGE_WIDTH, IMAGE_HEIGHT);
+        imageBox.getChildren().add(loadFoodImage(item));
 
-     // Try image file using Utils; fallback to emoji
-        try {
-            String imagePath = Utils.getItemImage(item.getName());
-            if (imagePath != null) {
-                var res = getClass().getResource(imagePath);
-                if (res != null) {
-                    ImageView iv = new ImageView(new Image(res.toExternalForm()));
-                    iv.setFitWidth(166);
-                    iv.setFitHeight(145);
-                    iv.setPreserveRatio(false);
-                    imageContainer.getChildren().add(iv);
-                } else {
-                    imageContainer.getChildren().add(new Label(emojiFor(item)));
-                }
-            } else {
-                imageContainer.getChildren().add(new Label(emojiFor(item)));
-            }
-        } catch (Exception ex) {
-            imageContainer.getChildren().add(new Label(emojiFor(item)));
-        }
-
+        // --- name + category tag ---
         Label name = new Label(item.getName());
         name.getStyleClass().add("product-name");
-        name.setMaxWidth(Double.MAX_VALUE);
         name.setWrapText(true);
+        name.setMaxWidth(Double.MAX_VALUE);
 
+        Label categoryTag = new Label(item.getCategory());
+        categoryTag.getStyleClass().add("product-category");
+
+        Region titleSpacer = new Region();
+        HBox.setHgrow(titleSpacer, Priority.ALWAYS);
+        HBox titleRow = new HBox(6, name, titleSpacer, categoryTag);
+        titleRow.setAlignment(Pos.TOP_LEFT);
+
+        VBox textBox = new VBox(4, titleRow);
+
+        if (item.getDescription() != null && !item.getDescription().isBlank()) {
+            Label description = new Label(item.getDescription());
+            description.getStyleClass().add("product-description");
+            description.setWrapText(true);
+            textBox.getChildren().add(description);
+        }
+
+        // --- price + quantity stepper ---
         Label price = new Label(String.format("$%.2f", item.getPrice()));
         price.getStyleClass().add("product-price");
 
-        Button add = new Button("+");
-        add.getStyleClass().add("add-button");
+        Button minus = new Button("-");
+        minus.getStyleClass().add("qty-button");
+        minus.setFocusTraversable(false);
+        minus.setDisable(quantity == 0);
 
-        Label qty = new Label(String.valueOf(cart.getOrDefault(item.getId(), 0)));
-        qty.getStyleClass().add("quantity-label");
+        Label qtyLabel = new Label(String.valueOf(quantity));
+        qtyLabel.getStyleClass().add("quantity-label");
 
-        Region spacer = new Region();
-        HBox footer = new HBox(8, price, spacer, qty, add);
+        Button plus = new Button("+");
+        plus.getStyleClass().add("qty-button");
+        plus.setFocusTraversable(false);
+
+        Region footerSpacer = new Region();
+        HBox.setHgrow(footerSpacer, Priority.ALWAYS);
+        HBox footer = new HBox(6, price, footerSpacer, minus, qtyLabel, plus);
         footer.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        add.setOnAction(e -> {
-            cart.merge(item.getId(), 1, Integer::sum);
-            refreshCart();
-            refreshProducts(searchField.getText());
+        minus.setOnAction(e -> {
+            if (quantity <= 1) {
+                cart.remove(item.getId());
+            } else {
+                cart.put(item.getId(), quantity - 1);
+            }
+            refreshAfterCartChange();
         });
 
-        card.getChildren().addAll(imageContainer, name, footer);
+        plus.setOnAction(e -> {
+            cart.merge(item.getId(), 1, Integer::sum);
+            refreshAfterCartChange();
+        });
+
+        card.getChildren().addAll(imageBox, textBox, footer);
         return card;
     }
 
+    /** Loads the dish photo, or returns an emoji label when the image is missing. */
+    private Node loadFoodImage(MenuItem item) {
+        try {
+            String imagePath = Utils.getItemImage(item.getName());
+            URL resource = imagePath == null ? null : getClass().getResource(imagePath);
+
+            if (resource != null) {
+                ImageView imageView = new ImageView(new Image(resource.toExternalForm()));
+                imageView.setFitWidth(IMAGE_WIDTH);
+                imageView.setFitHeight(IMAGE_HEIGHT);
+                imageView.setPreserveRatio(false);
+
+                // Rounded corners for the photo (JavaFX does not clip images with CSS radius).
+                Rectangle clip = new Rectangle(IMAGE_WIDTH, IMAGE_HEIGHT);
+                clip.setArcWidth(24);
+                clip.setArcHeight(24);
+                imageView.setClip(clip);
+                return imageView;
+            }
+        } catch (Exception ignored) {
+            // fall through to the emoji placeholder
+        }
+
+        Label emoji = new Label(emojiFor(item));
+        emoji.getStyleClass().add("food-emoji");
+        return emoji;
+    }
+
+    private static String emojiFor(MenuItem item) {
+        return switch (item.getCategory()) {
+            case "Tajine" -> "🍲";
+            case "Couscous" -> "🥘";
+            case "Grillade" -> "🍖";
+            case "Boisson" -> "🥤";
+            case "Dessert" -> "🍮";
+            case "Salade" -> "🥗";
+            case "Entrée" -> "🥣";
+            default -> "🍽";
+        };
+    }
+
     // =========================
-    // REFRESH PRODUCTS
+    // REFRESH PRODUCTS / CART
     // =========================
+
+    private void refreshAfterCartChange() {
+        refreshCart();
+        refreshProducts(searchField.getText());
+    }
 
     private void refreshProducts(String search) {
         productGrid.getChildren().clear();
 
-        menuItems.stream()
-            .filter(m -> selectedCategory.equals("All")
-                      || m.getCategory().equals(selectedCategory))
-            .filter(m -> m.getName().toLowerCase()
-                      .contains(search.toLowerCase().trim()))
-            .forEach(m -> productGrid.getChildren().add(createProductCard(m)));
-    }
+        String searchText = search == null ? "" : search.toLowerCase().trim();
 
-    // =========================
-    // REFRESH CART
-    // =========================
+        menuItems.stream()
+                .filter(item -> selectedCategory.equals("All") || item.getCategory().equals(selectedCategory))
+                .filter(item -> item.getName().toLowerCase().contains(searchText))
+                .forEach(item -> productGrid.getChildren().add(createProductCard(item)));
+    }
 
     private void refreshCart() {
         cartItems.getChildren().clear();
@@ -249,64 +350,32 @@ public class MainController {
         int count = 0;
 
         for (var entry : cart.entrySet()) {
-
             MenuItem item = menuById.get(entry.getKey());
             if (item == null) continue;
 
             int quantity = entry.getValue();
-            subtotal += item.getPrice() * quantity;
+            double lineTotal = item.getPrice() * quantity;
+            subtotal += lineTotal;
             count += quantity;
 
             Label name = new Label(item.getName());
             name.getStyleClass().add("cart-name");
 
-            Label price = new Label(
-                String.format("$%.2f x %d", item.getPrice(), quantity)
-            );
-            price.getStyleClass().add("cart-price");
+            Label detail = new Label(String.format("%d × $%.2f", quantity, item.getPrice()));
+            detail.getStyleClass().add("cart-sub");
 
-            Button minus = new Button("−");
-            Button plus  = new Button("+");
-            Button remove = new Button("×");
+            VBox left = new VBox(2, name, detail);
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
 
-            minus.getStyleClass().add("quantity-button");
-            plus.getStyleClass().add("quantity-button");
-            remove.getStyleClass().add("remove-button");
+            Label lineTotalLabel = new Label(String.format("$%.2f", lineTotal));
+            lineTotalLabel.getStyleClass().add("cart-total");
 
-            Label qty = new Label(String.valueOf(quantity));
-            qty.getStyleClass().add("quantity-label");
+            HBox row = new HBox(left, spacer, lineTotalLabel);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add("cart-item");
 
-            HBox controls = new HBox(8, minus, qty, plus);
-            controls.setAlignment(Pos.CENTER_RIGHT);
-
-            VBox details = new VBox(7, name, price);
-            HBox.setHgrow(details, Priority.ALWAYS);
-
-            HBox card = new HBox(10, details, controls, remove);
-            card.setAlignment(Pos.CENTER_LEFT);
-            card.getStyleClass().add("cart-card");
-            card.setPadding(new Insets(12));
-
-            minus.setOnAction(e -> {
-                if (quantity <= 1) cart.remove(item.getId());
-                else cart.put(item.getId(), quantity - 1);
-                refreshCart();
-                refreshProducts(searchField.getText());
-            });
-
-            plus.setOnAction(e -> {
-                cart.put(item.getId(), quantity + 1);
-                refreshCart();
-                refreshProducts(searchField.getText());
-            });
-
-            remove.setOnAction(e -> {
-                cart.remove(item.getId());
-                refreshCart();
-                refreshProducts(searchField.getText());
-            });
-
-            cartItems.getChildren().add(card);
+            cartItems.getChildren().add(row);
         }
 
         double tax = subtotal * TAX_RATE;
@@ -319,70 +388,100 @@ public class MainController {
     }
 
     // =========================
-    // PAYMENT  →  INSERT INTO DB
+    // PAYMENT -> SAVE ORDER -> CHECKOUT SCREEN
     // =========================
 
     @FXML
     private void handlePayment() {
-
         if (cart.isEmpty()) {
-            showAlert("Empty Cart", "Please add products before proceeding.");
+            showAlert(Alert.AlertType.WARNING, "Empty Cart", "Please add products before proceeding.");
             return;
         }
 
         String customer = customerField.getText().trim();
         if (customer.isEmpty()) {
-            showAlert("Missing Customer", "Please enter the customer name.");
+            showAlert(Alert.AlertType.WARNING, "Missing Customer", "Please enter the customer name.");
             return;
         }
 
-        // "Table 03" -> 3
-        int tableNumber;
-        try {
-            tableNumber = Integer.parseInt(
-                tableCombo.getValue().replaceAll("\\D+", "")
-            );
-        } catch (Exception e) {
-            tableNumber = 1;
-        }
+        int tableNumber = parseTableNumber(tableCombo.getValue());
 
-        // Build OrderItem list directly from MenuItem objects
         List<OrderItem> items = new ArrayList<>();
         for (var entry : cart.entrySet()) {
-            MenuItem m = menuById.get(entry.getKey());
-            if (m == null) continue;
-            items.add(new OrderItem(0, 0, m, entry.getValue()));
+            MenuItem menuItem = menuById.get(entry.getKey());
+            if (menuItem != null) {
+                items.add(new OrderItem(0, 0, menuItem, entry.getValue()));
+            }
         }
 
         int orderId = OrderDAO.placeOrder(customer, tableNumber, items);
 
-        if (orderId > 0) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Order Placed");
-            alert.setHeaderText("Order #" + orderId + " sent to kitchen 👨‍🍳");
-            alert.setContentText(
-                "Customer: " + customer +
-                "\nTable: " + tableCombo.getValue() +
-                "\nTotal: " + totalLabel.getText()
-            );
-            alert.showAndWait();
+        if (orderId <= 0) {
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Could not place order. Check console.");
+            return;
+        }
 
-            // Reset for next customer
-            cart.clear();
-            customerField.clear();
-            refreshCart();
-            refreshProducts(searchField.getText());
-        } else {
-            showAlert("Database Error", "Could not place order. Check console.");
+        orderNumberLabel.setText("#" + orderId);
+        openCheckout(orderId, customer, tableCombo.getValue(), items);
+    }
+
+    private int parseTableNumber(String tableLabel) {
+        try {
+            return Integer.parseInt(tableLabel.replaceAll("\\D+", ""));
+        } catch (Exception e) {
+            return 1;
+        }
+    }
+
+    /** Replaces the scene root with the checkout screen and wires the back/paid callbacks. */
+    private void openCheckout(int orderId, String customer, String tableLabel, List<OrderItem> items) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/application/view/checkout.fxml"));
+            Parent checkoutRoot = loader.load();
+            CheckoutController checkout = loader.getController();
+
+            Scene scene = paymentButton.getScene();
+            Parent mainRoot = scene.getRoot();
+
+            checkout.setOrder(orderId, customer, tableLabel, selectedOrderType, items);
+
+            // "Back to Terminal": cancel the order (delete it from the DB) and
+            // return to the main screen with the cart still there for editing.
+            checkout.setOnBack(() -> {
+                if (!OrderDAO.deleteOrder(orderId)) {
+                    showAlert(Alert.AlertType.ERROR, "Cancel Failed",
+                            "Could not cancel order #" + orderId + ". Check the database connection.");
+                    return;
+                }
+                orderNumberLabel.setText("#New");
+                scene.setRoot(mainRoot);
+            });
+
+            // "Mark Order as Paid": clear the cart, then return to the main screen.
+            checkout.setOnPaid(() -> {
+                cart.clear();
+                customerField.clear();
+                orderNumberLabel.setText("#New");
+                refreshCart();
+                refreshProducts(searchField.getText());
+                scene.setRoot(mainRoot);
+            });
+
+            ThemeManager.apply(checkoutRoot);
+            scene.setRoot(checkoutRoot);
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Error", "Could not open the checkout screen.");
         }
     }
 
     // =========================
-    // ALERT
+    // ALERT HELPER
     // =========================
 
-    private void showAlert(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
+    public static void showAlert(Alert.AlertType type, String title, String message) {
+        Alert alert = new Alert(type);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
