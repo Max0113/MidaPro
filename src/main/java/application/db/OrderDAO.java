@@ -93,25 +93,34 @@ public class OrderDAO {
     }
 
     // -------------------------------------------------
-    // READ: orders by status (Chef app polling)
+    // READ: paid orders by kitchen status (helper)
     // -------------------------------------------------
     public static List<Order> getOrdersByStatus(OrderStatus status) {
         List<Order> list = new ArrayList<>();
         String sql = "SELECT id, customer_name, table_number, status, created_at " +
-                     "FROM orders WHERE status = ? ORDER BY created_at ASC";
+                     "FROM orders WHERE is_paid = TRUE AND status = ? ORDER BY created_at ASC";
 
         try (Connection c = DBConnection.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
 
-            ps.setString(1, status == OrderStatus.READY ? "DONE" : status.name());
+            String dbStatus;
+            if (status == OrderStatus.READY) {
+                dbStatus = "DONE";
+            } else if (status == OrderStatus.PAID) {
+                dbStatus = "NEW";
+            } else {
+                dbStatus = status.name();
+            }
+            ps.setString(1, dbStatus);
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+                    OrderStatus mapped = OrderStatus.fromDatabase(rs.getString("status"), true);
                     list.add(new Order(
                         rs.getInt("id"),
                         rs.getString("customer_name"),
                         rs.getInt("table_number"),
-                        OrderStatus.fromDatabase(rs.getString("status"), false),
+                        mapped != null ? mapped : status,
                         rs.getTimestamp("created_at").toLocalDateTime()
                     ));
                 }
@@ -123,15 +132,15 @@ public class OrderDAO {
     }
 
     // -------------------------------------------------
-    // READ: all orders with their items (Chef Active Orders screen)
-    // Two simple queries: one for orders, one for all order lines.
+    // READ: paid orders with their items (Chef Active Orders screen)
+    // Two simple queries: one for paid orders, one for all order lines.
     // The lines are then attached to their order in memory.
     // -------------------------------------------------
     public static List<Order> getAllOrdersWithItems() {
         String orderSql =
                 "SELECT id, customer_name, table_number, status, created_at, " +
                 "       is_paid, payment_method, discount_percent, tip_percent " +
-                "FROM orders ORDER BY created_at DESC";
+                "FROM orders WHERE is_paid = TRUE ORDER BY created_at DESC";
 
         String itemSql =
                 "SELECT oi.id, oi.order_id, oi.quantity, " +
@@ -159,6 +168,7 @@ public class OrderDAO {
                             rs.getString("status"),
                             rs.getBoolean("is_paid")
                     );
+                    if (status == null) continue; // only paid orders are shown to the chef
 
                     Order order = new Order(
                             rs.getInt("id"),
@@ -261,8 +271,15 @@ public class OrderDAO {
         try (Connection c = DBConnection.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
 
-            // The SQL column still uses the old DONE value for Ready.
-            String dbStatus = newStatus == OrderStatus.READY ? "DONE" : newStatus.name();
+            // Translate the chef status back to the values allowed by the SQL column.
+            String dbStatus;
+            if (newStatus == OrderStatus.READY) {
+                dbStatus = "DONE";
+            } else if (newStatus == OrderStatus.PAID) {
+                dbStatus = "NEW";
+            } else {
+                dbStatus = newStatus.name();
+            }
             ps.setString(1, dbStatus);
             ps.setInt(2, orderId);
             return ps.executeUpdate() > 0;

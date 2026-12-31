@@ -1,22 +1,23 @@
 package application.model;
 
 /**
- * Order status shown on the chef "Active Orders" screen.
+ * Status shown on the chef "Active Orders" screen.
  *
- * The database stores NEW, PREPARING or DONE plus an is_paid flag, so
- * fromDatabase() translates those values into the statuses shown in the UI:
- *   NEW        -> New
- *   PREPARING  -> Prepared
- *   DONE       -> Ready
- *   is_paid    -> Paid
- * SERVED is already supported for when the order flow is extended.
+ * The chef screen only shows paid orders (is_paid = TRUE). The database still
+ * uses the original status values NEW / PREPARING / DONE, so fromDatabase()
+ * translates them into the three kitchen statuses:
+ *
+ *   not paid                        -> null (hidden from the chef)
+ *   paid + status NEW               -> PAID      ("Paid")
+ *   paid + status PREPARING         -> PREPARING ("Prepared")
+ *   paid + status DONE / READY      -> READY     ("Ready")
+ *
+ * Clicking a Paid card moves it to Prepared; clicking a Prepared card moves it to Ready.
  */
 public enum OrderStatus {
-    NEW("New"),
+    PAID("Paid"),
     PREPARING("Prepared"),
-    READY("Ready"),
-    SERVED("Served"),
-    PAID("Paid");
+    READY("Ready");
 
     private final String label;
 
@@ -29,18 +30,16 @@ public enum OrderStatus {
     }
 
     public static OrderStatus fromDatabase(String dbStatus, boolean isPaid) {
-        if (isPaid) {
-            return PAID;
+        if (!isPaid) {
+            return null;
         }
         if (dbStatus == null) {
-            return NEW;
+            return PAID;
         }
         return switch (dbStatus.toUpperCase()) {
             case "PREPARING" -> PREPARING;
             case "DONE", "READY" -> READY;
-            case "SERVED" -> SERVED;
-            case "PAID" -> PAID;
-            default -> NEW;
+            default -> PAID; // paid order whose kitchen status is still NEW
         };
     }
 }

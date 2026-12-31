@@ -36,9 +36,9 @@ import java.util.TreeSet;
 /**
  * Controller for the chef "Active Orders" page (opened with PIN 4321).
  *
- * It loads every order from the database, shows one card per order and lets
- * the chef filter the list by status, order type and table.
- * Sidebar buttons are UI-only for now.
+ * It only loads paid orders from the database, shows one card per order and lets
+ * the chef filter the list by status (Paid / Prepared / Ready), order type and table.
+ * Clicking a card moves the order from Paid -> Prepared -> Ready.
  */
 public class ChefOrdersController {
 
@@ -84,7 +84,7 @@ public class ChefOrdersController {
     private void loadOrders() {
         allOrders.clear();
         allOrders.addAll(OrderDAO.getAllOrdersWithItems());
-        subtitleLabel.setText(allOrders.size() + " open and recent orders across dining & takeaway");
+        subtitleLabel.setText(allOrders.size() + " paid orders across dining & takeaway");
     }
 
     private void setupFilters() {
@@ -323,26 +323,26 @@ public class ChefOrdersController {
         Separator separator = new Separator();
         separator.getStyleClass().add("card-separator");
 
-        // --- footer: total + action buttons ---
+        // --- footer: total + next-step hint ---
         Label total = new Label(String.format("$%.2f", order.getTotal()));
         total.getStyleClass().add("order-total");
 
         Region footerSpacer = new Region();
         HBox.setHgrow(footerSpacer, Priority.ALWAYS);
 
-        HBox actions = createActions(order.getStatus());
+        Label hint = createStatusHint(order.getStatus());
 
-        HBox footer = new HBox(8, total, footerSpacer, actions);
+        HBox footer = new HBox(8, total, footerSpacer, hint);
         footer.setAlignment(Pos.CENTER_LEFT);
 
         card.getChildren().addAll(header, subtitle, itemsBox, separator, footer);
 
-        // A New order becomes Prepared when the chef clicks its card.
-        if (order.getStatus() == OrderStatus.NEW) {
+        // Click a Paid card -> Prepared, then click a Prepared card -> Ready.
+        if (order.getStatus() == OrderStatus.PAID || order.getStatus() == OrderStatus.PREPARING) {
             card.setCursor(Cursor.HAND);
             card.setOnMouseClicked(event -> {
                 if (!isInsideButton(event.getTarget())) {
-                    markOrderPrepared(order);
+                    advanceOrderStatus(order);
                 }
             });
         }
@@ -350,15 +350,24 @@ public class ChefOrdersController {
         return card;
     }
 
-    /** Called when the chef clicks a New order card: saves status PREPARING in MySQL. */
-    private void markOrderPrepared(Order order) {
-        if (!OrderDAO.updateStatus(order.getId(), OrderStatus.PREPARING)) {
+    /** Moves the clicked order to the next kitchen status and saves it in MySQL. */
+    private void advanceOrderStatus(Order order) {
+        OrderStatus nextStatus;
+        if (order.getStatus() == OrderStatus.PAID) {
+            nextStatus = OrderStatus.PREPARING; // Paid -> Prepared
+        } else if (order.getStatus() == OrderStatus.PREPARING) {
+            nextStatus = OrderStatus.READY;     // Prepared -> Ready
+        } else {
+            return; // Ready is the final chef status
+        }
+
+        if (!OrderDAO.updateStatus(order.getId(), nextStatus)) {
             showAlert(Alert.AlertType.ERROR, "Update Failed",
                     "Could not update order #" + order.getId() + ". Check the database connection.");
             return;
         }
 
-        // Reload immediately so the card shows the new "Prepared" badge without waiting for polling.
+        // Reload immediately so the card shows the new badge without waiting for polling.
         loadOrders();
         lastOrdersSignature = buildOrdersSignature();
         refreshTableFilterOptions();
@@ -380,46 +389,15 @@ public class ChefOrdersController {
         return false;
     }
 
-    private HBox createActions(OrderStatus status) {
-        HBox actions = new HBox(6);
-        actions.setAlignment(Pos.CENTER_RIGHT);
-
-        switch (status) {
-            case NEW, PREPARING -> {
-                actions.getChildren().addAll(
-                        createActionButton("Edit", "secondary-small"),
-                        createActionButton("Cancel", "danger-small")
-                );
-            }
-            case READY -> {
-                actions.getChildren().addAll(
-                        createActionButton("Pay", "primary-small"),
-                        createActionButton("Cancel", "danger-small")
-                );
-            }
-            case SERVED -> actions.getChildren().add(
-                    createActionButton("Checkout", "primary-small")
-            );
-            case PAID -> {
-                Label closed = new Label("Closed");
-                closed.getStyleClass().add("closed-label");
-                actions.getChildren().add(closed);
-            }
-        }
-
-        return actions;
-    }
-
-    private Button createActionButton(String text, String styleClass) {
-        Button button = new Button(text);
-        button.getStyleClass().addAll("card-button", styleClass);
-        button.setFocusTraversable(false);
-        button.setOnAction(e -> showAlert(
-                Alert.AlertType.INFORMATION,
-                text + " Order",
-                "This action is not connected yet in this first version."
-        ));
-        return button;
+    private Label createStatusHint(OrderStatus status) {
+        String text = switch (status) {
+            case PAID -> "Click to prepare";
+            case PREPARING -> "Click when ready";
+            case READY -> "Ready to serve";
+        };
+        Label hint = new Label(text);
+        hint.getStyleClass().add("order-hint");
+        return hint;
     }
 
     private static String statusStyleClass(OrderStatus status) {

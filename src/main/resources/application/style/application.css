@@ -1147,7 +1147,7 @@
     -fx-text-fill: -color-primary;
 }
 
-.closed-label {
+.order-hint {
     -fx-font-size: 11px;
     -fx-text-fill: -color-muted;
     -fx-padding: 4 2 4 2;
@@ -1161,11 +1161,6 @@
     -fx-padding: 4 10 4 10;
 }
 
-.order-card .status-new {
-    -fx-background-color: -color-primary-soft;
-    -fx-text-fill: -color-primary;
-}
-
 .order-card .status-preparing {
     -fx-background-color: -color-primary-soft;
     -fx-text-fill: -color-primary;
@@ -1176,11 +1171,6 @@
     -fx-text-fill: -color-success;
 }
 
-.order-card .status-served {
-    -fx-background-color: -color-chip;
-    -fx-text-fill: -color-muted;
-}
-
 .order-card .status-paid {
     -fx-background-color: #2B2B2B;
     -fx-text-fill: #FFFFFF;
@@ -1189,41 +1179,4 @@
 .root.dark .order-card .status-paid {
     -fx-background-color: #F3EDE7;
     -fx-text-fill: #1F1F1F;
-}
-
-.card-button {
-    -fx-background-radius: 10;
-    -fx-font-size: 10px;
-    -fx-font-weight: 600;
-    -fx-padding: 5 10 5 10;
-    -fx-cursor: hand;
-    -fx-border-color: transparent;
-}
-
-.primary-small {
-    -fx-background-color: -color-primary;
-    -fx-text-fill: -color-on-primary;
-}
-
-.primary-small:hover {
-    -fx-background-color: -color-primary-hover;
-}
-
-.secondary-small {
-    -fx-background-color: -color-field;
-    -fx-text-fill: -color-text;
-}
-
-.secondary-small:hover {
-    -fx-background-color: -color-chip;
-}
-
-.danger-small {
-    -fx-background-color: -color-danger-soft;
-    -fx-text-fill: -color-danger;
-}
-
-.danger-small:hover {
-    -fx-background-color: -color-danger-soft;
-    -fx-opacity: 0.85;
 }
