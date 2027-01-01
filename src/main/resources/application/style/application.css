@@ -166,6 +166,11 @@
     -fx-border-width: 1;
 }
 
+.logo-shape {
+    -fx-fill: -color-primary;
+    -fx-margin: 10 0 0 0; /* light mode */
+}
+
 .logo {
     -fx-background-color: -color-primary;
     -fx-background-radius: 16;

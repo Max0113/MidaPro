@@ -11,6 +11,8 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Circle?>
 <?import org.kordamp.ikonli.javafx.FontIcon?>
+<?import javafx.scene.Group?>
+<?import javafx.scene.shape.SVGPath?>
 
 <StackPane fx:id="root" styleClass="app, pin-root" xmlns="http://javafx.com/javafx/21"
            xmlns:fx="http://javafx.com/fxml/1"
@@ -30,9 +32,10 @@
             </padding>
 
             <HBox alignment="CENTER_LEFT" spacing="12">
-                <StackPane minHeight="46" minWidth="46" maxHeight="46" maxWidth="46" styleClass="pin-logo">
-                    <FontIcon iconLiteral="fth-coffee" iconSize="22"/>
-                </StackPane>
+                <Group>
+                    <SVGPath styleClass="logo-shape" fillRule="EVEN_ODD" scaleX="0.24" scaleY="0.24"
+                             content="M84 33 H148 V97 A64 64 0 1 1 84 33 Z M84 61 A36 36 0 1 0 84 133 A36 36 0 1 0 84 61 Z"/>
+                </Group>
                 <VBox spacing="1">
                     <Label styleClass="pin-terminal-title" text="Terminal #01 • Main Dining"/>
                     <Label styleClass="pin-terminal-sub" text="Restaurant POS — Staff Sign In"/>

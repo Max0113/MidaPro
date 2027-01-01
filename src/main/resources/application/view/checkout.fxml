@@ -19,7 +19,7 @@
     <top>
         <HBox alignment="CENTER_LEFT" spacing="16" styleClass="checkout-header">
             <padding>
-                <Insets bottom="10" left="24" right="24" top="16"/>
+                <Insets bottom="16" left="24" right="24" top="16"/>
             </padding>
 
             <Button onAction="#handleBack" styleClass="back-button" text="Back to Terminal" focusTraversable="false">
